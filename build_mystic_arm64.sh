@@ -235,7 +235,14 @@ for xml in root.rglob('*.xml'):
             '\t\t<image name="mode_img" filename="mystic_img_fab" retainaspect="1"/>\n'
             '\t\t<image name="mode_zip" filename="mystic_zip_fab" retainaspect="1"/>\n'
             '\t\t<image name="mystic_reboot_button" '
-            'filename="mystic_reboot_button" retainaspect="1"/>')
+            'filename="mystic_reboot_button" retainaspect="1"/>\n'
+            '\t\t<image name="mystic_tool_adb" filename="mystic_tool_adb" retainaspect="1"/>\n'
+            '\t\t<image name="mystic_tool_fastboot" filename="mystic_tool_fastboot" retainaspect="1"/>\n'
+            '\t\t<image name="mystic_tool_permissions" filename="mystic_tool_permissions" retainaspect="1"/>\n'
+            '\t\t<image name="mystic_tool_mount" filename="mystic_tool_mount" retainaspect="1"/>\n'
+            '\t\t<image name="mystic_tool_brightness" filename="mystic_tool_brightness" retainaspect="1"/>\n'
+            '\t\t<image name="mystic_tool_download" filename="mystic_tool_download" retainaspect="1"/>\n'
+            '\t\t<image name="mystic_tool_usb" filename="mystic_tool_usb" retainaspect="1"/>')
 
     if xml.name == 'portrait.xml':
         # Lock screen: keep only the Mystic logo, remove the second overlapping
@@ -533,15 +540,17 @@ for xml in root.rglob('*.xml'):
         s = re.sub(
             r'<page name="rename_c">.*?</page>', '', s, flags=re.S)
 
-        def tool_button(x, y, icon, label, actions):
-            lines = [
-                '\t\t<button style="main_button_tools">',
+        def tool_button(x, y, icon, label, actions, conditions=None):
+            lines = ['\t\t<button style="main_button_tools">']
+            if conditions:
+                lines.extend('\t\t\t' + condition for condition in conditions)
+            lines.extend([
                 '\t\t\t<placement x="%d" y="%d" textplacementmain="3"/>' %
                 (x, y),
                 '\t\t\t<icon resource="%s"/>' % icon,
                 '\t\t\t<text>%s</text>' % label,
                 '\t\t\t<actions>',
-            ]
+            ])
             lines.extend('\t\t\t\t' + action for action in actions)
             lines.extend(['\t\t\t</actions>', '\t\t</button>'])
             return '\n'.join(lines)
@@ -571,12 +580,18 @@ for xml in root.rglob('*.xml'):
                 '<action function="set">tw_action_param=%s</action>' % param,
                 '<action function="set">tw_text1=%s</action>' % text1,
                 '<action function="set">tw_text2=%s</action>' % text2,
+                '<action function="set">tw_action_text1=%s</action>' % text1,
+                '<action function="set">tw_action_text2=%s</action>' % text2,
                 '<action function="set">tw_text4=</action>',
                 '<action function="set">tw_slider_text=%s</action>' % slider,
                 '<action function="set">tw_complete_text1=%s</action>' %
                 complete,
                 '<action function="page">confirm_action</action>',
             ]
+
+        def back_to(actions, page):
+            return [action.replace('tw_back=tools', 'tw_back=' + page)
+                    for action in actions]
 
         tools_body = [
             '\t\t<template name="page_without_logo"/>',
@@ -647,9 +662,14 @@ for xml in root.rglob('*.xml'):
                 '<action function="set">tw_back=tools</action>',
                 '<action function="page">decrypt</action>',
             ]),
+            tool_button(296, 1124, 'main_button_specials_info',
+                        'More Features', [
+                '<action function="set">tw_back=tools</action>',
+                '<action function="page">tools2</action>',
+            ]),
             '',
             '\t\t<text style="text_sub_header">',
-            '\t\t\t<placement x="%indent%" y="1124"/>',
+            '\t\t\t<placement x="%indent%" y="1284"/>',
             '\t\t\t<text>No extra zips required - every tool runs from '
             'recovery.</text>',
             '\t\t</text>',
@@ -669,8 +689,120 @@ for xml in root.rglob('*.xml'):
         ]
         tools_page = ('<page name="tools">\n' + '\n'.join(tools_body) +
                       '\n\t\t</page>')
+
+        download_actions = confirm_action(
+            'reboot', 'download',
+            'Reboot to Download Mode?',
+            'The tablet will restart into Samsung Download Mode.',
+            'Swipe to Reboot Download',
+            'Rebooting to Download Mode')
+        download_actions.insert(
+            6, '<action function="set">tw_reboot_param=download</action>')
+
+        brightness_condition = [
+            '<condition var1="tw_has_brightnesss_file" var2="1"/>'
+        ]
+
+        tools2_body = [
+            '\t\t<template name="page_without_logo"/>',
+            '',
+            '\t\t<image>',
+            '\t\t\t<image resource="main_button_black3"/>',
+            '\t\t\t<placement x="%indent%" y="%upper_header%"/>',
+            '\t\t</image>',
+            '\t\t<image>',
+            '\t\t\t<image resource="main_button_specials_info"/>',
+            '\t\t\t<placement x="45" y="%row3_header_y%"/>',
+            '\t\t</image>',
+            '\t\t<text style="text_l">',
+            '\t\t\t<placement x="%col1_x_header%" y="%row3abc_header_y%"/>',
+            '\t\t\t<text>More Features</text>',
+            '\t\t</text>',
+            '\t\t<text style="text_sub_header">',
+            '\t\t\t<placement x="%col1_x_header%" y="%row4_header_y%"/>',
+            '\t\t\t<text>Popular built-in recovery controls</text>',
+            '\t\t</text>',
+            '',
+            tool_button(32, 324, 'mystic_tool_adb', 'Enable ADB', [
+                '<action function="enableadb"/>',
+                '<action function="set">tw_enable_adb=1</action>',
+                '<action function="set">tw_enable_fastboot=0</action>',
+            ]),
+            tool_button(560, 324, 'mystic_tool_fastboot',
+                        'Enable Fastboot', [
+                '<action function="enablefastboot"/>',
+                '<action function="set">tw_enable_fastboot=1</action>',
+                '<action function="set">tw_enable_adb=0</action>',
+            ]),
+            tool_button(32, 484, 'mystic_tool_permissions',
+                        'Fix Permissions',
+                        back_to(common_action(
+                            'fixpermissions', '',
+                            'Fix Permissions',
+                            'Fixing permissions and contexts...',
+                            'Permissions Fixed'), 'tools2')),
+            tool_button(560, 484, 'main_button_settings',
+                        'Reset Settings', [
+                '<action function="restoredefaultsettings"/>',
+            ]),
+            tool_button(32, 644, 'mystic_tool_mount', 'Mount Data', [
+                '<action function="mount">/data</action>',
+            ]),
+            tool_button(560, 644, 'trash', 'Unmount Data', [
+                '<action function="unmount">/data</action>',
+            ]),
+            tool_button(32, 804, 'mystic_tool_mount', 'Mount System', [
+                '<action function="mount">/system_root</action>',
+            ]),
+            tool_button(560, 804, 'trash', 'Unmount System', [
+                '<action function="unmount">/system_root</action>',
+            ]),
+            tool_button(32, 964, 'mystic_tool_usb', 'USB Mount', [
+                '<action function="mount">usb</action>',
+            ]),
+            tool_button(560, 964, 'mystic_tool_usb', 'USB Unmount', [
+                '<action function="unmount">usb</action>',
+            ]),
+            tool_button(32, 1124, 'mystic_tool_brightness', 'Screen Off', [
+                '<action function="togglebacklight"/>',
+            ]),
+            tool_button(560, 1124, 'mystic_tool_download',
+                        'Reboot Download',
+                        back_to(download_actions, 'tools2')),
+            tool_button(32, 1284, 'mystic_tool_brightness',
+                        'Max Brightness', [
+                '<action function="set">tw_brightness=%tw_brightness_max%</action>',
+                '<action function="setbrightness">%tw_brightness%</action>',
+            ], brightness_condition),
+            tool_button(560, 1284, 'mystic_tool_brightness',
+                        'Keep Screen On', [
+                '<action function="set">tw_screen_timeout_secs=0</action>',
+            ]),
+            '',
+            '\t\t<text style="text_sub_header">',
+            '\t\t\t<placement x="%indent%" y="1444"/>',
+            '\t\t\t<text>Extra controls from the recovery engine - no zips '
+            'required.</text>',
+            '\t\t</text>',
+            '',
+            '\t\t<action>',
+            '\t\t\t<touch key="power+voldown"/>',
+            '\t\t\t<action function="screenshot"/>',
+            '\t\t</action>',
+            '\t\t<action>',
+            '\t\t\t<touch key="home"/>',
+            '\t\t\t<action function="page">main</action>',
+            '\t\t</action>',
+            '\t\t<action>',
+            '\t\t\t<touch key="back"/>',
+            '\t\t\t<action function="page">tools</action>',
+            '\t\t</action>',
+        ]
+        tools2_page = ('<page name="tools2">\n' + '\n'.join(tools2_body) +
+                       '\n\t\t</page>')
         s = re.sub(r'\n\s*<page name="tools">.*?</page>',
-                   lambda match: '\n' + tools_page, s, count=1, flags=re.S)
+                   lambda match: '\n' + tools_page + '\n\n' + tools2_page,
+                   s, count=1, flags=re.S)
 
     # Remove the brush/Themes shortcut and the customizations page it opens.
     s = drop_button_with(s, 'page">customizations')
@@ -787,6 +919,17 @@ assets.write_if_changed(images / 'slider_touch.png', assets.make_slider_touch(),
 assets.write_if_changed(images / 'mystic_img_fab.png', assets.make_mode_fab('IMG'), False)
 assets.write_if_changed(images / 'mystic_zip_fab.png', assets.make_mode_fab('ZIP'), False)
 assets.write_if_changed(images / 'mystic_reboot_button.png', assets.make_reboot_button(), False)
+tool_icons = {
+    'mystic_tool_adb.png': 'adb',
+    'mystic_tool_fastboot.png': 'fastboot',
+    'mystic_tool_permissions.png': 'permissions',
+    'mystic_tool_mount.png': 'mount',
+    'mystic_tool_brightness.png': 'brightness',
+    'mystic_tool_download.png': 'download',
+    'mystic_tool_usb.png': 'usb',
+}
+for name, kind in tool_icons.items():
+    assets.write_if_changed(images / name, assets.make_tool_icon(kind), False)
 cards = {
     'main_button_pbrp_about.png': 'ABOUT MYSTICRECOVERY',
     'main_button_pbrp_custom.png': 'CUSTOMIZE',

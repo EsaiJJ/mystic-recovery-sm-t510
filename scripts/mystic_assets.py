@@ -167,6 +167,65 @@ def make_card(w: int = 1080, h: int = 458, label: str = "MYSTIC"):
     return im
 
 
+def make_tool_icon(kind: str, size: int = 64):
+    """Small glyphs for the built-in Tools/Power Tools cards."""
+    im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle(
+        (4, 4, size - 5, size - 5), radius=14,
+        fill=(20, 20, 20, 235), outline=ACCENT_DIM, width=3)
+
+    if kind == "adb":
+        d.line((22, 14, 22, 22), fill=WHITE, width=3)
+        d.line((42, 14, 42, 22), fill=WHITE, width=3)
+        d.ellipse((16, 20, 48, 50), outline=WHITE, width=3)
+        d.ellipse((25, 30, 29, 34), fill=ACCENT)
+        d.ellipse((35, 30, 39, 34), fill=ACCENT)
+        d.line((24, 43, 40, 43), fill=WHITE, width=3)
+    elif kind == "fastboot":
+        d.polygon(
+            [(35, 10), (20, 35), (30, 35), (26, 54),
+             (45, 27), (34, 27), (40, 10)],
+            fill=ACCENT, outline=WHITE)
+    elif kind == "permissions":
+        d.polygon(
+            [(32, 10), (50, 17), (48, 38), (32, 54),
+             (16, 38), (14, 17)],
+            outline=WHITE, width=3)
+        d.line((23, 32, 30, 39, 43, 24), fill=ACCENT, width=4, joint="curve")
+    elif kind == "mount":
+        d.rounded_rectangle((13, 18, 51, 44), radius=7,
+                            outline=WHITE, width=3)
+        d.line((18, 37, 46, 37), fill=ACCENT_DIM, width=2)
+        d.ellipse((43, 40, 51, 48), fill=ACCENT)
+    elif kind == "brightness":
+        d.ellipse((23, 23, 41, 41), fill=ACCENT, outline=WHITE, width=2)
+        for x0, y0, x1, y1 in (
+                (30, 9, 34, 17), (30, 47, 34, 55),
+                (9, 30, 17, 34), (47, 30, 55, 34),
+                (15, 15, 21, 21), (43, 43, 49, 49),
+                (43, 15, 49, 21), (15, 43, 21, 49)):
+            d.line((x0, y0, x1, y1), fill=WHITE, width=3)
+    elif kind == "download":
+        d.line((32, 11, 32, 39), fill=WHITE, width=5)
+        d.line((32, 39, 21, 28), fill=WHITE, width=5)
+        d.line((32, 39, 43, 28), fill=WHITE, width=5)
+        d.rounded_rectangle((13, 42, 51, 54), radius=4,
+                            fill=ACCENT, outline=WHITE, width=2)
+    elif kind == "usb":
+        d.rounded_rectangle((18, 24, 46, 43), radius=5,
+                            outline=WHITE, width=3)
+        d.line((26, 24, 26, 12), fill=WHITE, width=3)
+        d.line((38, 24, 38, 12), fill=WHITE, width=3)
+        d.rectangle((24, 16, 28, 20), fill=ACCENT)
+        d.rectangle((36, 16, 40, 20), fill=ACCENT)
+        d.line((24, 37, 40, 37), fill=ACCENT, width=3)
+    else:
+        centered(d, (0, 0, size, size), kind[:2].upper(), 22, WHITE,
+                 max_width=size - 16)
+    return im
+
+
 def write_if_changed(path: Path, im, dry_run: bool) -> bool:
     if dry_run:
         print(f"[dry-run] would generate asset {path}")
@@ -199,6 +258,19 @@ def main() -> int:
     write_if_changed(theme / "splashlogo.png", make_splash(719), args.dry_run)
     write_if_changed(theme / "power_logo.png", make_power_logo(940, 377), args.dry_run)
     write_if_changed(theme / "slider_touch.png", make_slider_touch(), args.dry_run)
+
+    tool_icons = {
+        "mystic_tool_adb": "adb",
+        "mystic_tool_fastboot": "fastboot",
+        "mystic_tool_permissions": "permissions",
+        "mystic_tool_mount": "mount",
+        "mystic_tool_brightness": "brightness",
+        "mystic_tool_download": "download",
+        "mystic_tool_usb": "usb",
+    }
+    for name, kind in tool_icons.items():
+        write_if_changed(theme / f"{name}.png", make_tool_icon(kind),
+                         args.dry_run)
 
     cards = {
         "main_button_pbrp_about.png": "ABOUT MYSTICRECOVERY",

@@ -10,11 +10,11 @@ The failed 32-bit PBRP source-build files were removed.
 
 ## Status
 
-**First working recovery: hardware-verified on SM-T510.**
+**First working recovery base: hardware-verified on SM-T510.**
 
 - Supported image: `dist/MysticRecovery-gta3xlwifi-arm64-1.0.img` and its Odin
   `tar`/`tar.md5` package.
-- Verified after flashing on the tablet:
+- The same arm64 base with the earlier theme was verified after flashing:
   - boots directly to recovery and stays there (restart count `1`, no loop);
   - `ro.twrp.version=3.7.1_12` (internal engine version, intentional);
   - `ro.mystic.brand=MysticRecovery`;
@@ -23,18 +23,21 @@ The failed 32-bit PBRP source-build files were removed.
     `/tmp/recovery.log`;
   - byte-accurate readback hash matches the built image;
   - the ROM ZIP in `/sdcard/MysticRecovery/` is untouched.
+- The current More Features rebuild was structurally verified from the built
+  image (theme XML, built-in actions, icon resources and checksums). The
+  on-device check should be repeated after flashing it.
 - The old `Mystic-Recovery-gta3xlwifi-1.0.*` artifacts are legacy 32-bit
   builds. Do not flash them on this tablet.
 - The failed source-build wrapper, device tree, local manifest, rebrand
   scripts and legacy GitHub Actions workflow were removed from this repository.
 
-Current verified SHA256 values are recorded in `dist/SHA256SUMS.arm64`:
+Current SHA256 values are recorded in `dist/SHA256SUMS.arm64`:
 
 ```text
-61a43d3d5831196ed05ccbbc10fd0c16eaa1f421d0f9f57d8b65feaf1155b11d  MysticRecovery-gta3xlwifi-arm64-1.0.img
-1ddceba911197b9f9e9286a88ed856d273a2e7d423385fff6e3ebb6743df0770  MysticRecovery-gta3xlwifi-arm64-1.0.tar
-8bf07cbe6ed5a5c8e6c68e6b503e6e8438a04683f0a6c6ae4d7875d92ceb86e9  MysticRecovery-gta3xlwifi-arm64-1.0.tar.md5
-076581943de3a5fed11e24a2ada009c6620428cd27cfc0f90590c6aba1adafef  MysticRecovery-gta3xlwifi-arm64-1.0-flashable.zip
+7bf34625d858298581abb28fdf71f5c10cc781001dccd6d45d85ebf8dc876d6b  MysticRecovery-gta3xlwifi-arm64-1.0.img
+4a39f0f2427572fe4d170e23428f0931984c8c0f3f267bc3bcf9e8c7e51bb5c1  MysticRecovery-gta3xlwifi-arm64-1.0.tar
+05d12a21aeb4af19b4aaa021e1df7f1bfeba3590a3c4195fe1697c33245bc5b9  MysticRecovery-gta3xlwifi-arm64-1.0.tar.md5
+825581ec65afa9402ba731694a523db77d81566c3cad857dd95ff7bb47bb1842  MysticRecovery-gta3xlwifi-arm64-1.0-flashable.zip
 ```
 
 ## What is in the working image
@@ -56,6 +59,21 @@ Current verified SHA256 values are recorded in `dist/SHA256SUMS.arm64`:
   - Flash Current Recovery
   - Open Recovery Script
   - Decrypt Data
+  - More Features
+- A dedicated **More Features** page with popular engine-only controls:
+  - Enable ADB
+  - Enable Fastboot
+  - Fix Permissions
+  - Reset Settings
+  - Mount Data / Unmount Data
+  - Mount System / Unmount System
+  - USB Mount / USB Unmount
+  - Screen Off
+  - Reboot to Download Mode
+  - Max Brightness
+  - Keep Screen On
+- Small generated glyph icons for the new controls, so every card stays the
+  same size and no artwork is oversized.
 - **Power + Volume Down** takes a screenshot from any page. Verified screenshots
   are saved to `/sdcard/Pictures/Screenshots/`.
 - English backup-summary strings added, so backup screens no longer show `E:`
