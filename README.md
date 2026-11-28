@@ -31,10 +31,10 @@ The failed 32-bit PBRP source-build files were removed.
 Current verified SHA256 values are recorded in `dist/SHA256SUMS.arm64`:
 
 ```text
-bb8dd02269d647418016b6ff73bc045bc7025a962dfd4f4ddded9ffabef84ccb  MysticRecovery-gta3xlwifi-arm64-1.0.img
-94864e4cef985bea7cd52cf0fdea61e3ef567c900f77f9d6f3e35d9983c8b384  MysticRecovery-gta3xlwifi-arm64-1.0.tar
-bdb1108769716a532dc71805a44b81bc5becc5dbfd51e3a2912e82d9299c0edb  MysticRecovery-gta3xlwifi-arm64-1.0.tar.md5
-a49363ee1444d3dcdaabb1a80ec7ab25c4e4c6c5951a12e4fe7e08aca4ae0ecb  MysticRecovery-gta3xlwifi-arm64-1.0-flashable.zip
+9230d4d0d4c9b7ef67f35e50247438fe744676342eef7f781201b545bc2f9ad1  MysticRecovery-gta3xlwifi-arm64-1.0.img
+adc4bd65745ad6af0c6c2419a0d1361991aec6c7b563c9a82aa18bb4de73a64a  MysticRecovery-gta3xlwifi-arm64-1.0.tar
+dad494df9dc3a802f7c1cb94e4b2224187383f0bfe5bd6c3c81b311af09e3754  MysticRecovery-gta3xlwifi-arm64-1.0.tar.md5
+fbca417933c398168f40cfe8d14d5f4d687a0b105784972e85c6f89a6e7f6aea  MysticRecovery-gta3xlwifi-arm64-1.0-flashable.zip
 ```
 
 ## What is in the working image
@@ -74,6 +74,8 @@ a49363ee1444d3dcdaabb1a80ec7ab25c4e4c6c5951a12e4fe7e08aca4ae0ecb  MysticRecovery
 - A compact brightness slider in the top status bar, immediately right of the
   battery/Celsius readout. It applies brightness while dragging and keeps
   Max Brightness in sync.
+- Green **ON** / red **OFF** indicators for ADB and Fastboot on Tools, More
+  Features and Settings, so an accidental toggle is immediately visible.
 - **Power + Volume Down** takes a screenshot from any page. Verified screenshots
   are saved to `/sdcard/Pictures/Screenshots/`.
 - English backup-summary strings added, so backup screens no longer show `E:`

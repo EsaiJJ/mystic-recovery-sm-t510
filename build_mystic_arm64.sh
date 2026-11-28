@@ -154,6 +154,23 @@ def drop_button_with(xml_text, needle):
         xml_text, flags=re.S)
 
 
+def toggle_status(x, y, variable, label):
+    """Two mutually exclusive ON/OFF labels for a 0/1 TWRP variable."""
+    lines = []
+    for value, color, text in (
+            ('1', '#00FF66', 'ON'), ('0', '#FF6B6B', 'OFF')):
+        op = '' if value == '1' else ' op="!="'
+        lines.extend([
+            '\t\t\t<text color="%s">' % color,
+            '\t\t\t\t<condition var1="%s"%s var2="1"/>' % (variable, op),
+            '\t\t\t\t<font resource="font_s"/>',
+            '\t\t\t\t<placement x="%d" y="%d"/>' % (x, y),
+            '\t\t\t\t<text>%s: %s</text>' % (label, text),
+            '\t\t\t</text>',
+        ])
+    return lines
+
+
 def restyle_button_containing(xml_text, needle, style, x, y):
     pattern = (r'<button\b[^>]*>(?:(?!</button>).)*?' + re.escape(needle) +
                r'(?:(?!</button>).)*?</button>')
@@ -281,6 +298,23 @@ for xml in root.rglob('*.xml'):
             r'<image>\s*<image resource="lock_screen_gfx"/>.*?</image>',
             '', s, flags=re.S)
         s = drop_button_with(s, 'button_torch')
+
+        # Settings: show ADB/Fastboot state directly under the header so a
+        # wrong toggle is obvious before changing anything else.
+        settings_anchor = (
+            '\t\t\t<text style="text_sub_header">\n'
+            '\t\t\t\t<placement x="%col1_x_header%" y="%row4_header_y%"/>\n'
+            '\t\t\t\t<text>{@settings_gen_hdr=General Settings}</text>\n'
+            '\t\t\t</text>\n')
+        if settings_anchor in s:
+            s = s.replace(
+                settings_anchor,
+                settings_anchor + '\n'.join(
+                    toggle_status(90, 250, 'tw_enable_adb', 'ADB') +
+                    toggle_status(560, 250, 'tw_enable_fastboot',
+                                  'Fastboot')) + '\n',
+                1)
+            print('[arm64] settings state indicators added')
 
         # Reboot page: remove the donation line and replace the cramped 533px
         # buttons with a narrower, evenly spaced two-column grid.
@@ -642,6 +676,8 @@ for xml in root.rglob('*.xml'):
             '\t\t\t<placement x="%col1_x_header%" y="%row4_header_y%"/>',
             '\t\t\t<text>Built-in recovery utilities</text>',
             '\t\t</text>',
+            *toggle_status(32, 250, 'tw_enable_adb', 'ADB'),
+            *toggle_status(560, 250, 'tw_enable_fastboot', 'Fastboot'),
             '',
             tool_button(32, 324, 'console', 'Terminal', [
                 '<action function="set">tw_terminal_location=/</action>',
@@ -752,6 +788,8 @@ for xml in root.rglob('*.xml'):
             '\t\t\t<placement x="%col1_x_header%" y="%row4_header_y%"/>',
             '\t\t\t<text>Popular built-in recovery controls</text>',
             '\t\t</text>',
+            *toggle_status(32, 250, 'tw_enable_adb', 'ADB'),
+            *toggle_status(560, 250, 'tw_enable_fastboot', 'Fastboot'),
             '',
             tool_button(32, 324, 'mystic_tool_adb', 'Enable ADB', [
                 '<action function="enableadb"/>',
