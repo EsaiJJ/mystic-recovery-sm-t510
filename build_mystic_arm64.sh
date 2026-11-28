@@ -262,6 +262,11 @@ for xml in root.rglob('*.xml'):
         s = s.replace('extn=".zip,.ozip,.ZIP,.OZIP,.img,.IMG"',
                       'extn=".zip;.ozip;.ZIP;.OZIP;.img;.IMG"')
 
+        # The bundled binary has no PBRP exten action. Remove the remaining
+        # File Manager use so no tap can produce an unknown-action error.
+        s = s.replace(
+            '<action function="exten">%tw_filename1%</action>', '')
+
         # Split the Install file list into ZIP and IMG views. The switch is a
         # dedicated full-size floating button, not crammed into Explorer
         # options.
@@ -286,9 +291,45 @@ for xml in root.rglob('*.xml'):
                 '\t\t\t\t<action function="page">install</action>\n'
                 '\t\t\t</actions>\n'
                 '\t\t</button>\n')
+            def make_selectable(block, image_mode=False):
+                # The shipped TWRP binary does not implement PBRP's exten
+                # action. Drop all extension-derived routing and install a
+                # direct handler for this page's fixed file type.
+                block = re.sub(
+                    r'\n\s*<action>\s*<condition var1="tw_filename" op="modified"/>\s*'
+                    r'<action function="exten">[^<]*</action>\s*</action>',
+                    '', block, count=1, flags=re.S)
+                block = re.sub(
+                    r'\n\s*<action>\s*<conditions>\s*'
+                    r'<condition var1="pb_file_extn"[^>]*/>\s*'
+                    r'<condition var1="tw_filename" op="modified"/>\s*'
+                    r'</conditions>\s*<actions>.*?</actions>\s*</action>',
+                    '', block, flags=re.S)
+                if image_mode:
+                    handler = (
+                        '\t\t\t<action>\n'
+                        '\t\t\t\t<condition var1="tw_filename" op="modified"/>\n'
+                        '\t\t\t\t<actions>\n'
+                        '\t\t\t\t\t<action function="set">tw_is_slot_part=0</action>\n'
+                        '\t\t\t\t\t<action function="page">flashimage_confirm</action>\n'
+                        '\t\t\t\t</actions>\n'
+                        '\t\t\t</action>\n')
+                else:
+                    handler = (
+                        '\t\t\t<action>\n'
+                        '\t\t\t\t<condition var1="tw_filename" op="modified"/>\n'
+                        '\t\t\t\t<actions>\n'
+                        '\t\t\t\t\t<action function="queuezip"/>\n'
+                        '\t\t\t\t\t<action function="page">flash_confirm</action>\n'
+                        '\t\t\t\t</actions>\n'
+                        '\t\t\t</action>\n')
+                anchor = '\t\t\t<action>\n\t\t\t\t<touch key="back"/>'
+                return block.replace(anchor, handler + anchor, 1)
+
             zip_only = original.replace(
                 '<filter extn=".zip;.ozip;.ZIP;.OZIP;.img;.IMG"',
                 '<filter extn=".zip;.ozip;.ZIP;.OZIP"')
+            zip_only = make_selectable(zip_only)
             zip_only = zip_only.replace('</page>', zip_button + '\t\t</page>')
             image_only = (original
                 .replace('<page name="install">', '<page name="install_image">')
@@ -297,6 +338,7 @@ for xml in root.rglob('*.xml'):
                 .replace('<text>{@install_zip_hdr=Install Package}</text>',
                          '<text>{@install_image_hdr=Install Image}</text>')
                 .replace('pb_back=install', 'pb_back=install_image'))
+            image_only = make_selectable(image_only, image_mode=True)
             image_only = image_only.replace(
                 '</page>', zips_button + '\t\t</page>')
             s = (s[:install.start()] + zip_only + '\n\n' + image_only +
