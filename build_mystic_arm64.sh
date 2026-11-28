@@ -586,7 +586,7 @@ for xml in root.rglob('*.xml'):
             '\t\t\t<placement x="%indent%" y="%upper_header%"/>',
             '\t\t</image>',
             '\t\t<image>',
-            '\t\t\t<image resource="main_button_fixcontexts"/>',
+            '\t\t\t<image resource="customizations_icon"/>',
             '\t\t\t<placement x="45" y="%row3_header_y%"/>',
             '\t\t</image>',
             '\t\t<text style="text_l">',
@@ -602,16 +602,16 @@ for xml in root.rglob('*.xml'):
                 '<action function="set">tw_terminal_location=/</action>',
                 '<action function="page">terminalcommand</action>',
             ]),
-            tool_button(560, 324, 'main_button_explorer', 'File Manager', [
+            tool_button(560, 324, 'folder', 'File Manager', [
                 '<action function="set">tw_back=tools</action>',
                 '<action function="page">filemanagerlist</action>',
             ]),
-            tool_button(32, 484, 'main_button_adb', 'ADB Sideload', [
+            tool_button(32, 484, 'mtp', 'ADB Sideload', [
                 '<action function="set">tw_back=tools</action>',
                 '<action function="set">pb_reboot_recovery=0</action>',
                 '<action function="page">sideload</action>',
             ]),
-            tool_button(560, 484, 'main_button_log', 'Copy Logs', [
+            tool_button(560, 484, 'i_icon', 'Copy Logs', [
                 '<action function="set">tw_back=tools</action>',
                 '<action function="set">pb_reboot_recovery=0</action>',
                 '<action function="page">copylog</action>',
@@ -619,16 +619,17 @@ for xml in root.rglob('*.xml'):
             tool_button(32, 644, 'screenshot_icon', 'Screenshot', [
                 '<action function="screenshot"/>',
             ]),
-            tool_button(560, 644, 'main_button_reloadtheme', 'Reload Theme', [
+            tool_button(560, 644, 'brush', 'Reload Theme', [
                 '<action function="reload"/>',
             ]),
-            tool_button(32, 804, 'main_button_fixcontexts', 'Fix Contexts',
+            tool_button(32, 804, 'main_button_advanced', 'Fix Contexts',
                         common_action(
                             'fixcontexts', '',
                             'Fix Contexts',
                             'Restoring contexts on mounted partitions...',
                             'Contexts Fixed')),
-            tool_button(560, 804, 'logo', 'Flash Current Recovery',
+            tool_button(560, 804, 'main_button_reboot',
+                        'Flash Current Recovery',
                         confirm_action(
                             'reflashtwrp', '',
                             'Flash current MysticRecovery?',
@@ -636,7 +637,7 @@ for xml in root.rglob('*.xml'):
                             'running.',
                             'Swipe to Flash Recovery',
                             'MysticRecovery Reflashed')),
-            tool_button(32, 964, 'main_button', 'Open Recovery Script',
+            tool_button(32, 964, 'more_icon', 'Open Recovery Script',
                         common_action(
                             'openrecoveryscript', '',
                             'Open Recovery Script',
@@ -653,6 +654,10 @@ for xml in root.rglob('*.xml'):
             'recovery.</text>',
             '\t\t</text>',
             '',
+            '\t\t<action>',
+            '\t\t\t<touch key="power+voldown"/>',
+            '\t\t\t<action function="screenshot"/>',
+            '\t\t</action>',
             '\t\t<action>',
             '\t\t\t<touch key="home"/>',
             '\t\t\t<action function="page">main</action>',
