@@ -3,12 +3,10 @@
 MysticRecovery is a PitchBlack/Mystic-themed recovery for the Samsung Galaxy
 Tab A 10.1" 2019 Wi-Fi tablet (SM-T510, `gta3xlwifi`, Exynos 7904).
 
-This repository contains the device configuration, branding automation,
-packaging logic, and an **arm64 image rebuild script**. The supported image is
-assembled from the proven TWRP `3.7.1_12` ARM64 kernel, DTBO, ramdisk and
-userspace, then overlaid with the full PitchBlack/Mystic `twres` theme. This
-avoids the broken 32-bit userspace produced by the standalone PBRP source
-build.
+This repository now contains only the supported arm64 image rebuild path. The
+image is assembled from the proven TWRP `3.7.1_12` ARM64 kernel, DTBO, ramdisk
+and userspace, then overlaid with the full PitchBlack/Mystic `twres` theme.
+The failed 32-bit PBRP source-build files were removed.
 
 ## Status
 
@@ -26,9 +24,9 @@ build.
   - byte-accurate readback hash matches the built image;
   - the ROM ZIP in `/sdcard/MysticRecovery/` is untouched.
 - The old `Mystic-Recovery-gta3xlwifi-1.0.*` artifacts are legacy 32-bit
-  PBRP/Mystic builds. Do not flash them on this tablet.
-- The direct PBRP source build (`./build_mystic.sh all`) remains experimental
-  and is not the supported image path.
+  builds. Do not flash them on this tablet.
+- The failed source-build wrapper, device tree, local manifest, rebrand
+  scripts and legacy GitHub Actions workflow were removed from this repository.
 
 Current verified SHA256 values are recorded in `dist/SHA256SUMS.arm64`:
 
@@ -84,24 +82,11 @@ Current verified SHA256 values are recorded in `dist/SHA256SUMS.arm64`:
 
 ## Host requirements
 
-For the arm64 rebuild:
-
 - Linux host with `python3`, `cpio`, `xz`, `zip`, `tar`, `md5sum`, `sha256sum`.
 - The known-good ARM64 TWRP image for this tablet.
 - The Mystic/PBRP image that carries the desired theme resources.
-- A source tree with `system/tools/mkbootimg/mkbootimg.py` (the PBRP tree from
-  `./build_mystic.sh sync` is sufficient; no rebuild or sync is required).
-
-For the legacy full source build:
-
-- Ubuntu 22.04/24.04-compatible host, 100 GiB free disk, 16 GiB RAM, Java 11,
-  `repo`, and the normal AOSP build packages.
-
-The helper can install the full build dependencies:
-
-```bash
-./build_mystic.sh install-deps
-```
+- A source tree with `system/tools/mkbootimg/mkbootimg.py` (the PBRP tree from a
+  prior sync is sufficient; no rebuild or `repo sync` is required).
 
 ## Building the supported arm64 image
 
@@ -112,7 +97,6 @@ export MYSTIC_SRC="$HOME/mystic-src"
 export JOBS=8
 
 ./build_mystic_arm64.sh
-# or: JOBS=8 ./build_mystic.sh arm64
 ```
 
 Overrides, if the inputs live elsewhere:
@@ -154,33 +138,6 @@ Verify the package:
 cd dist && sha256sum -c SHA256SUMS.arm64
 ```
 
-## Legacy source build
-
-The original PBRP source path is retained for experimentation only:
-
-```bash
-export MYSTIC_SRC=/srv/android/mystic-pbrp
-export JOBS=16
-
-./build_mystic.sh sync
-./build_mystic.sh brand
-./build_mystic.sh build
-./build_mystic.sh package
-```
-
-Modes:
-
-- `sync`: `repo init`/`repo sync` of PBRP `android-12.1`, plus the gta3xlwifi
-  tree and this repository's overlay.
-- `brand`: rewrites visible PBRP strings, accent colour and asset paths.
-- `build`: `lunch mystic_gta3xlwifi-eng`, then `mka recoveryimage` and
-  `mka pbrp`.
-- `package`: creates the legacy dist artifacts and `dist/SHA256SUMS`.
-
-This path still produces a 32-bit ARM userspace because the available
-gta3xlwifi TWRP device tree uses `TARGET_ARCH := arm`. Kernel/DTBO fixes alone
-do not change that.
-
 ## Flashing
 
 1. Back up anything important.
@@ -215,32 +172,22 @@ flash, reflash the matching AP/boot or full ROM.
 - Legacy theme/tool payload path: **`/sdcard/Mystic`**. The supported recovery
   does not require `/sdcard/Mystic/tools` ZIPs.
 - Flashable ZIP prefix: **`Mystic-`**.
-- Internal `PB_*`, `pbrp` make targets and `ro.pb.*` identifiers are preserved
-  so the legacy PBRP build path keeps working.
 - Copyright and license lines are preserved.
 
-Check branding on a synchronized tree:
-
-```bash
-./scripts/mystic-rebrand.sh --root "$MYSTIC_SRC" --dry-run
-./scripts/mystic-rebrand.sh --root "$MYSTIC_SRC" --check
-```
+Branding is applied inside `build_mystic_arm64.sh`; there is no separate
+rebrand step in this repository.
 
 ## Repository layout
 
 ```text
-build_mystic.sh                         build/sync/brand/package wrapper
-build_mystic_arm64.sh                   supported arm64 image rebuild script
-local_manifests/mystic.xml              base gta3xlwifi tree
-scripts/mystic-rebrand.sh               branding wrapper
-scripts/mystic_rebrand.py               safe text/XML rebrand worker
-scripts/mystic_assets.py                Pillow splash/logo/button generator
-.github/workflows/build-mystic.yml      lint + self-hosted build workflow
+build_mystic_arm64.sh    supported arm64 image rebuild script
+scripts/mystic_assets.py Pillow splash/logo/button generator used by the build
+README.md                this document
 ```
 
-The GitHub workflow currently runs shell/Python lint checks on GitHub-hosted
-runners and the legacy source build on the self-hosted AOSP runner. Use
-`./build_mystic_arm64.sh` for the supported hardware-verified artifacts.
+The failed legacy build wrapper, device tree, local manifest, rebrand scripts
+and GitHub Actions build workflow were removed. Build locally with
+`./build_mystic_arm64.sh`.
 
 ## Known limitations
 
@@ -252,7 +199,6 @@ runners and the legacy source build on the self-hosted AOSP runner. Use
   but the working Tools page does not depend on it.
 - Encryption and FBE behaviour follow the known-good TWRP base and have not
   been modified by this repository.
-- The direct PBRP source build remains unvalidated on hardware.
 
 ## Legal
 

@@ -1,7 +1,0 @@
-ro.hardware=exynos7904
-ro.chipname=exynos7904
-ro.arch=exynos7904
-ro.boot.bootdevice=13500000.dwmmc0
-ro.sf.lcd_density=420
-ro.mystic.brand=MysticRecovery
-ro.mystic.version=1.0
