@@ -154,6 +154,21 @@ def drop_button_with(xml_text, needle):
         xml_text, flags=re.S)
 
 
+def restyle_button_containing(xml_text, needle, style, x, y):
+    pattern = (r'<button\b[^>]*>(?:(?!</button>).)*?' + re.escape(needle) +
+               r'(?:(?!</button>).)*?</button>')
+
+    def repl(match):
+        block = match.group(0)
+        block = re.sub(r'<button\b[^>]*>',
+                       '<button style="%s">' % style, block, count=1)
+        block = re.sub(r'<placement\b[^>]*/>',
+                       '<placement x="%s" y="%s"/>' % (x, y), block, count=1)
+        return block
+
+    return re.sub(pattern, repl, xml_text, flags=re.S)
+
+
 about_values = {
     'device_name': 'Device: SM-T510',
     'device_codename': 'Codename: gta3xlwifi',
@@ -187,6 +202,52 @@ for xml in root.rglob('*.xml'):
         s = re.sub(
             r'<text color="[^"]*">.*?Design by @AlexBesida.*?</text>\s*</text>',
             '', s, flags=re.S)
+
+    if xml.name == 'portrait.xml':
+        # Lock screen: keep only the Mystic logo, remove the second overlapping
+        # graphic and the leftover torch/lightning buttons.
+        s = re.sub(
+            r'<image>\s*<image resource="lock_screen_gfx"/>.*?</image>',
+            '', s, flags=re.S)
+        s = drop_button_with(s, 'button_torch')
+
+        # Lower main-menu buttons: use wide two-column cards instead of the
+        # original small back buttons so they fill the bottom of the screen.
+        main2 = re.search(r'(<page name="main2">)(.*?)(</page>)', s, re.S)
+        if main2:
+            block = main2.group(2)
+            block = restyle_button_containing(
+                block, '@settings_btn=', 'main_button_half_height_new', '0', '1320')
+            block = restyle_button_containing(
+                block, '<icon resource="main_button_reboot"/>',
+                'main_button_half_height_new', '540', '1320')
+            block = restyle_button_containing(
+                block, 'main_button_specials_info',
+                'main_button_half_height_new', '0', '1560')
+            block = restyle_button_containing(
+                block, '@tools1=', 'main_button_half_height_new', '540', '1560')
+            s = s[:main2.start(2)] + block + s[main2.end(2):]
+
+        # Tools cards: bigger background so the icon and label do not collide.
+        s = re.sub(
+            r'(<style name="main_button_tools">)(.*?)(</style>)',
+            lambda m: (m.group(1) +
+                       m.group(2).replace('main_button_tools',
+                                          'main_button_half_height') +
+                       m.group(3)),
+            s, flags=re.S)
+
+    if xml.name == 'extras.xml':
+        tools = re.search(r'(<page name="tools">)(.*?)(</page>)', s, re.S)
+        if tools:
+            block = tools.group(2)
+            block = block.replace('x="56"', 'x="32"')
+            block = block.replace('x="557"', 'x="560"')
+            for old, new in (('y="489"', 'y="484"'), ('y="654"', 'y="644"'),
+                             ('y="819"', 'y="804"'), ('y="984"', 'y="964"'),
+                             ('y="1149"', 'y="1124"')):
+                block = block.replace(old, new)
+            s = s[:tools.start(2)] + block + s[tools.end(2):]
 
     # Remove the brush/Themes shortcut and the customizations page it opens.
     s = drop_button_with(s, 'page">customizations')
