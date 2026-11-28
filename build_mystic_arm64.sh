@@ -540,6 +540,20 @@ for xml in root.rglob('*.xml'):
     s = re.sub(r'<title>.*?</title>', '<title>MysticRecovery</title>', s, flags=re.S)
     s = re.sub(r'<author>.*?</author>', '<author>Mystic</author>', s, flags=re.S)
     s = s.replace('#0090CA30', '#7C4DFF30').replace('#0090CA', '#7C4DFF')
+
+    # PBRP's English language file omitted two backup summary strings that
+    # TWRP reports as missing, and had two malformed closing tags.
+    if xml.name == 'en.xml':
+        s = s.replace('</strings>', '</string>')
+        if '<string name="total_partitions_backup">' not in s:
+            s = s.replace(
+                '\t</resources>',
+                '\t\t<string name="total_partitions_backup">'
+                ' * Total number of partitions to back up: {1}</string>\n'
+                '\t\t<string name="total_backup_size">'
+                ' * Total size of all data: {1}MB</string>\n'
+                '\t</resources>')
+
     xml.write_text(s)
 
 sys.path.insert(0, str(scripts))
