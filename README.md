@@ -14,7 +14,7 @@ The failed 32-bit PBRP source-build files were removed.
 
 - Supported image: `dist/MysticRecovery-gta3xlwifi-arm64-1.0.img` and its Odin
   `tar`/`tar.md5` package.
-- Verified after flashing the current More Features build:
+- Verified after flashing the current build:
   - boots directly to recovery and stays there (restart count `1`, no loop);
   - `ro.twrp.version=3.7.1_12` (internal engine version, intentional);
   - `ro.mystic.brand=MysticRecovery`;
@@ -31,10 +31,10 @@ The failed 32-bit PBRP source-build files were removed.
 Current verified SHA256 values are recorded in `dist/SHA256SUMS.arm64`:
 
 ```text
-7bf34625d858298581abb28fdf71f5c10cc781001dccd6d45d85ebf8dc876d6b  MysticRecovery-gta3xlwifi-arm64-1.0.img
-4a39f0f2427572fe4d170e23428f0931984c8c0f3f267bc3bcf9e8c7e51bb5c1  MysticRecovery-gta3xlwifi-arm64-1.0.tar
-05d12a21aeb4af19b4aaa021e1df7f1bfeba3590a3c4195fe1697c33245bc5b9  MysticRecovery-gta3xlwifi-arm64-1.0.tar.md5
-825581ec65afa9402ba731694a523db77d81566c3cad857dd95ff7bb47bb1842  MysticRecovery-gta3xlwifi-arm64-1.0-flashable.zip
+bb8dd02269d647418016b6ff73bc045bc7025a962dfd4f4ddded9ffabef84ccb  MysticRecovery-gta3xlwifi-arm64-1.0.img
+94864e4cef985bea7cd52cf0fdea61e3ef567c900f77f9d6f3e35d9983c8b384  MysticRecovery-gta3xlwifi-arm64-1.0.tar
+bdb1108769716a532dc71805a44b81bc5becc5dbfd51e3a2912e82d9299c0edb  MysticRecovery-gta3xlwifi-arm64-1.0.tar.md5
+a49363ee1444d3dcdaabb1a80ec7ab25c4e4c6c5951a12e4fe7e08aca4ae0ecb  MysticRecovery-gta3xlwifi-arm64-1.0-flashable.zip
 ```
 
 ## What is in the working image
@@ -71,6 +71,9 @@ Current verified SHA256 values are recorded in `dist/SHA256SUMS.arm64`:
   - Keep Screen On
 - Small generated glyph icons for the new controls, so every card stays the
   same size and no artwork is oversized.
+- A compact brightness slider in the top status bar, immediately right of the
+  battery/Celsius readout. It applies brightness while dragging and keeps
+  Max Brightness in sync.
 - **Power + Volume Down** takes a screenshot from any page. Verified screenshots
   are saved to `/sdcard/Pictures/Screenshots/`.
 - English backup-summary strings added, so backup screens no longer show `E:`

@@ -224,6 +224,36 @@ for xml in root.rglob('*.xml'):
             '<placement x="%indent_right%" y="%row1_header_y%" placement="1"/>',
             '<placement x="330" y="%row1_header_y%"/>')
 
+        # Put a compact brightness slider in the same top status row, just to
+        # the right of the battery/Celsius readout. It uses TWRP's persisted
+        # brightness percentage and applies the value while dragging.
+        status_slider = (
+            '\n\t\t\t<slidervalue>'
+            '\n\t\t\t\t<condition var1="tw_has_brightnesss_file" var2="1"/>'
+            '\n\t\t\t\t<placement x="400" y="12" w="170"/>'
+            '\n\t\t\t\t<colors line="#FFFFFF80" slider="#7C4DFF"/>'
+            '\n\t\t\t\t<dimensions lineh="4" linepadding="0" sliderw="6" sliderh="24"/>'
+            '\n\t\t\t\t<data variable="tw_brightness_pct" min="1" max="100"'
+            ' showcurr="0" changeondrag="1"/>'
+            '\n\t\t\t\t<actions>'
+            '\n\t\t\t\t\t<action function="set">tw_brightness=%tw_brightness_max%</action>'
+            '\n\t\t\t\t\t<action function="compute">tw_brightness*%tw_brightness_pct%</action>'
+            '\n\t\t\t\t\t<action function="compute">tw_brightness/100</action>'
+            '\n\t\t\t\t\t<action function="setbrightness">%tw_brightness%</action>'
+            '\n\t\t\t\t</actions>'
+            '\n\t\t\t</slidervalue>')
+        battery_re = re.compile(
+            r'(<text color="%text_color%">\s*<conditions>\s*'
+            r'<condition var1="tw_no_battery_percent" var2="0"/>\s*'
+            r'<condition var1="tw_battery" op="&gt;" var2="0"/>\s*'
+            r'<condition var1="tw_battery" op="&lt;" var2="101"/>\s*'
+            r'</conditions>\s*<font resource="font_m"/>\s*'
+            r'<placement x="330" y="%row1_header_y%"/>\s*'
+            r'<text>%tw_battery%</text>\s*</text>)', re.S)
+        s, slider_count = battery_re.subn(
+            lambda match: match.group(1) + status_slider, s)
+        print('[arm64] top brightness sliders: %d' % slider_count)
+
         # Explorer options: the dialog x used a bare variable name, so it was
         # rendered at 0 and the cards/storage list hung off the right edge.
         s = s.replace('x="row_filter_dialog"', 'x="%row_filter_dialog%"')
@@ -771,6 +801,7 @@ for xml in root.rglob('*.xml'):
                         back_to(download_actions, 'tools2')),
             tool_button(32, 1284, 'mystic_tool_brightness',
                         'Max Brightness', [
+                '<action function="set">tw_brightness_pct=100</action>',
                 '<action function="set">tw_brightness=%tw_brightness_max%</action>',
                 '<action function="setbrightness">%tw_brightness%</action>',
             ], brightness_condition),
