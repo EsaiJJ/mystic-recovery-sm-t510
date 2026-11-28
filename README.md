@@ -19,6 +19,7 @@ The failed 32-bit PBRP source-build files were removed.
   - `ro.twrp.version=3.7.1_12` (internal engine version, intentional);
   - `ro.mystic.brand=MysticRecovery`;
   - `ro.mystic.version=0.1.0` (version shown in the UI);
+  - `sys.usb.config=mtp,adb` on boot (standard MTP + ADB, active by default);
   - no parser, string-resource, unknown-action or `E:` errors in
     `/tmp/recovery.log`;
   - byte-accurate readback hash matches the built image;
@@ -31,10 +32,10 @@ The failed 32-bit PBRP source-build files were removed.
 Current verified SHA256 values are recorded in `dist/SHA256SUMS.arm64`:
 
 ```text
-9230d4d0d4c9b7ef67f35e50247438fe744676342eef7f781201b545bc2f9ad1  MysticRecovery-gta3xlwifi-arm64-1.0.img
-adc4bd65745ad6af0c6c2419a0d1361991aec6c7b563c9a82aa18bb4de73a64a  MysticRecovery-gta3xlwifi-arm64-1.0.tar
-dad494df9dc3a802f7c1cb94e4b2224187383f0bfe5bd6c3c81b311af09e3754  MysticRecovery-gta3xlwifi-arm64-1.0.tar.md5
-fbca417933c398168f40cfe8d14d5f4d687a0b105784972e85c6f89a6e7f6aea  MysticRecovery-gta3xlwifi-arm64-1.0-flashable.zip
+ba985ff521855b8bab32b058ec0eb53b620ccb29f67c7c9e21ef67120d8ee868  MysticRecovery-gta3xlwifi-arm64-1.0.img
+a87bba2d7df5c1baffd1fbe239006a38ee1aaad8bdc0ef8419395d118ba68c9c  MysticRecovery-gta3xlwifi-arm64-1.0.tar
+80392117b147460510a982c5938d3cbdd5a0d2a2f9dee485a7e9fd6dc02bb9a6  MysticRecovery-gta3xlwifi-arm64-1.0.tar.md5
+073ebd0e63b83ceb4b760fe7bfafddbb88b4c241a340868ffd6292faf527b865  MysticRecovery-gta3xlwifi-arm64-1.0-flashable.zip
 ```
 
 ## What is in the working image
@@ -58,8 +59,8 @@ fbca417933c398168f40cfe8d14d5f4d687a0b105784972e85c6f89a6e7f6aea  MysticRecovery
   - Decrypt Data
   - More Features
 - A dedicated **More Features** page with popular engine-only controls:
-  - Enable ADB
-  - Enable Fastboot
+  - Enable / Disable ADB (standard `mtp,adb` mode)
+  - Enable / Disable Fastboot
   - Fix Permissions
   - Reset Settings
   - Mount Data / Unmount Data
@@ -75,7 +76,10 @@ fbca417933c398168f40cfe8d14d5f4d687a0b105784972e85c6f89a6e7f6aea  MysticRecovery
   battery/Celsius readout. It applies brightness while dragging and keeps
   Max Brightness in sync.
 - Green **ON** / red **OFF** indicators for ADB and Fastboot on Tools, More
-  Features and Settings, so an accidental toggle is immediately visible.
+  Features and Settings, so an accidental toggle is immediately visible. ADB
+  reads **ON** by default because standard MTP + ADB is already active.
+- Filler sub-header text was removed from Tools and More Features; the pages
+  show only controls and state.
 - **Power + Volume Down** takes a screenshot from any page. Verified screenshots
   are saved to `/sdcard/Pictures/Screenshots/`.
 - English backup-summary strings added, so backup screens no longer show `E:`

@@ -155,14 +155,14 @@ def drop_button_with(xml_text, needle):
 
 
 def toggle_status(x, y, variable, label):
-    """Two mutually exclusive ON/OFF labels for a 0/1 TWRP variable."""
+    """ON/OFF labels; an unset variable means standard ADB is already on."""
     lines = []
-    for value, color, text in (
-            ('1', '#00FF66', 'ON'), ('0', '#FF6B6B', 'OFF')):
-        op = '' if value == '1' else ' op="!="'
+    for op, color, text in (
+            ('!=', '#00FF66', 'ON'), ('=', '#FF6B6B', 'OFF')):
         lines.extend([
             '\t\t\t<text color="%s">' % color,
-            '\t\t\t\t<condition var1="%s"%s var2="1"/>' % (variable, op),
+            '\t\t\t\t<condition var1="%s" op="%s" var2="0"/>' %
+            (variable, op),
             '\t\t\t\t<font resource="font_s"/>',
             '\t\t\t\t<placement x="%d" y="%d"/>' % (x, y),
             '\t\t\t\t<text>%s: %s</text>' % (label, text),
@@ -289,7 +289,12 @@ for xml in root.rglob('*.xml'):
             '\t\t<image name="mystic_tool_mount" filename="mystic_tool_mount" retainaspect="1"/>\n'
             '\t\t<image name="mystic_tool_brightness" filename="mystic_tool_brightness" retainaspect="1"/>\n'
             '\t\t<image name="mystic_tool_download" filename="mystic_tool_download" retainaspect="1"/>\n'
-            '\t\t<image name="mystic_tool_usb" filename="mystic_tool_usb" retainaspect="1"/>')
+            '\t\t<image name="mystic_tool_usb" filename="mystic_tool_usb" retainaspect="1"/>\n'
+            '\t\t<image name="mystic_tool_unmount" filename="mystic_tool_unmount" retainaspect="1"/>\n'
+            '\t\t<image name="mystic_tool_usboff" filename="mystic_tool_usboff" retainaspect="1"/>\n'
+            '\t\t<image name="mystic_tool_screenoff" filename="mystic_tool_screenoff" retainaspect="1"/>\n'
+            '\t\t<image name="mystic_tool_screenon" filename="mystic_tool_screenon" retainaspect="1"/>\n'
+            '\t\t<image name="mystic_tool_settings" filename="mystic_tool_settings" retainaspect="1"/>')
 
     if xml.name == 'portrait.xml':
         # Lock screen: keep only the Mystic logo, remove the second overlapping
@@ -657,6 +662,20 @@ for xml in root.rglob('*.xml'):
             return [action.replace('tw_back=tools', 'tw_back=' + page)
                     for action in actions]
 
+        def usb_toggle(x, y, variable, other, icon, enable_actions,
+                       off_label, on_label):
+            off = tool_button(x, y, icon, off_label,
+                              enable_actions + [
+                '<action function="set">%s=1</action>' % variable,
+                '<action function="set">%s=0</action>' % other,
+            ], ['<condition var1="%s" op="=" var2="0"/>' % variable])
+            on = tool_button(x, y, icon, on_label, [
+                '<action function="cmd">setprop sys.usb.config none</action>',
+                '<action function="set">%s=0</action>' % variable,
+                '<action function="set">%s=0</action>' % other,
+            ], ['<condition var1="%s" op="!=" var2="0"/>' % variable])
+            return off + '\n' + on
+
         tools_body = [
             '\t\t<template name="page_without_logo"/>',
             '',
@@ -671,10 +690,6 @@ for xml in root.rglob('*.xml'):
             '\t\t<text style="text_l">',
             '\t\t\t<placement x="%col1_x_header%" y="%row3abc_header_y%"/>',
             '\t\t\t<text>Tools</text>',
-            '\t\t</text>',
-            '\t\t<text style="text_sub_header">',
-            '\t\t\t<placement x="%col1_x_header%" y="%row4_header_y%"/>',
-            '\t\t\t<text>Built-in recovery utilities</text>',
             '\t\t</text>',
             *toggle_status(32, 250, 'tw_enable_adb', 'ADB'),
             *toggle_status(560, 250, 'tw_enable_fastboot', 'Fastboot'),
@@ -734,12 +749,6 @@ for xml in root.rglob('*.xml'):
                 '<action function="page">tools2</action>',
             ]),
             '',
-            '\t\t<text style="text_sub_header">',
-            '\t\t\t<placement x="%indent%" y="1284"/>',
-            '\t\t\t<text>No extra zips required - every tool runs from '
-            'recovery.</text>',
-            '\t\t</text>',
-            '',
             '\t\t<action>',
             '\t\t\t<touch key="power+voldown"/>',
             '\t\t\t<action function="screenshot"/>',
@@ -784,24 +793,18 @@ for xml in root.rglob('*.xml'):
             '\t\t\t<placement x="%col1_x_header%" y="%row3abc_header_y%"/>',
             '\t\t\t<text>More Features</text>',
             '\t\t</text>',
-            '\t\t<text style="text_sub_header">',
-            '\t\t\t<placement x="%col1_x_header%" y="%row4_header_y%"/>',
-            '\t\t\t<text>Popular built-in recovery controls</text>',
-            '\t\t</text>',
             *toggle_status(32, 250, 'tw_enable_adb', 'ADB'),
             *toggle_status(560, 250, 'tw_enable_fastboot', 'Fastboot'),
             '',
-            tool_button(32, 324, 'mystic_tool_adb', 'Enable ADB', [
-                '<action function="enableadb"/>',
-                '<action function="set">tw_enable_adb=1</action>',
-                '<action function="set">tw_enable_fastboot=0</action>',
-            ]),
-            tool_button(560, 324, 'mystic_tool_fastboot',
-                        'Enable Fastboot', [
-                '<action function="enablefastboot"/>',
-                '<action function="set">tw_enable_fastboot=1</action>',
-                '<action function="set">tw_enable_adb=0</action>',
-            ]),
+            usb_toggle(32, 324, 'tw_enable_adb', 'tw_enable_fastboot',
+                       'mystic_tool_adb', [
+                '<action function="cmd">setprop sys.usb.config mtp,adb</action>',
+            ], 'Enable ADB', 'Disable ADB'),
+            usb_toggle(560, 324, 'tw_enable_fastboot', 'tw_enable_adb',
+                       'mystic_tool_fastboot', [
+                '<action function="cmd">setprop sys.usb.config none</action>',
+                '<action function="cmd">setprop sys.usb.config fastboot</action>',
+            ], 'Enable Fastboot', 'Disable Fastboot'),
             tool_button(32, 484, 'mystic_tool_permissions',
                         'Fix Permissions',
                         back_to(common_action(
@@ -809,29 +812,29 @@ for xml in root.rglob('*.xml'):
                             'Fix Permissions',
                             'Fixing permissions and contexts...',
                             'Permissions Fixed'), 'tools2')),
-            tool_button(560, 484, 'main_button_settings',
+            tool_button(560, 484, 'mystic_tool_settings',
                         'Reset Settings', [
                 '<action function="restoredefaultsettings"/>',
             ]),
             tool_button(32, 644, 'mystic_tool_mount', 'Mount Data', [
                 '<action function="mount">/data</action>',
             ]),
-            tool_button(560, 644, 'trash', 'Unmount Data', [
+            tool_button(560, 644, 'mystic_tool_unmount', 'Unmount Data', [
                 '<action function="unmount">/data</action>',
             ]),
             tool_button(32, 804, 'mystic_tool_mount', 'Mount System', [
                 '<action function="mount">/system_root</action>',
             ]),
-            tool_button(560, 804, 'trash', 'Unmount System', [
+            tool_button(560, 804, 'mystic_tool_unmount', 'Unmount System', [
                 '<action function="unmount">/system_root</action>',
             ]),
             tool_button(32, 964, 'mystic_tool_usb', 'USB Mount', [
                 '<action function="mount">usb</action>',
             ]),
-            tool_button(560, 964, 'mystic_tool_usb', 'USB Unmount', [
+            tool_button(560, 964, 'mystic_tool_usboff', 'USB Unmount', [
                 '<action function="unmount">usb</action>',
             ]),
-            tool_button(32, 1124, 'mystic_tool_brightness', 'Screen Off', [
+            tool_button(32, 1124, 'mystic_tool_screenoff', 'Screen Off', [
                 '<action function="togglebacklight"/>',
             ]),
             tool_button(560, 1124, 'mystic_tool_download',
@@ -843,16 +846,10 @@ for xml in root.rglob('*.xml'):
                 '<action function="set">tw_brightness=%tw_brightness_max%</action>',
                 '<action function="setbrightness">%tw_brightness%</action>',
             ], brightness_condition),
-            tool_button(560, 1284, 'mystic_tool_brightness',
+            tool_button(560, 1284, 'mystic_tool_screenon',
                         'Keep Screen On', [
                 '<action function="set">tw_screen_timeout_secs=0</action>',
             ]),
-            '',
-            '\t\t<text style="text_sub_header">',
-            '\t\t\t<placement x="%indent%" y="1444"/>',
-            '\t\t\t<text>Extra controls from the recovery engine - no zips '
-            'required.</text>',
-            '\t\t</text>',
             '',
             '\t\t<action>',
             '\t\t\t<touch key="power+voldown"/>',
@@ -996,6 +993,11 @@ tool_icons = {
     'mystic_tool_brightness.png': 'brightness',
     'mystic_tool_download.png': 'download',
     'mystic_tool_usb.png': 'usb',
+    'mystic_tool_unmount.png': 'unmount',
+    'mystic_tool_usboff.png': 'usboff',
+    'mystic_tool_screenoff.png': 'screenoff',
+    'mystic_tool_screenon.png': 'screenon',
+    'mystic_tool_settings.png': 'settings',
 }
 for name, kind in tool_icons.items():
     assets.write_if_changed(images / name, assets.make_tool_icon(kind), False)

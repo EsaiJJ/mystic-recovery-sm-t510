@@ -220,6 +220,34 @@ def make_tool_icon(kind: str, size: int = 64):
         d.rectangle((24, 16, 28, 20), fill=ACCENT)
         d.rectangle((36, 16, 40, 20), fill=ACCENT)
         d.line((24, 37, 40, 37), fill=ACCENT, width=3)
+    elif kind == "unmount":
+        d.rounded_rectangle((12, 18, 46, 44), radius=7,
+                            outline=WHITE, width=3)
+        d.line((18, 36, 40, 36), fill=ACCENT_DIM, width=2)
+        d.ellipse((39, 38, 47, 46), fill=ACCENT)
+        d.line((44, 12, 58, 26), fill=ACCENT, width=4)
+        d.line((58, 12, 44, 26), fill=ACCENT, width=4)
+    elif kind == "usboff":
+        d.rounded_rectangle((15, 26, 43, 45), radius=5,
+                            outline=WHITE, width=3)
+        d.line((23, 26, 23, 14), fill=WHITE, width=3)
+        d.line((35, 26, 35, 14), fill=WHITE, width=3)
+        d.line((41, 12, 55, 26), fill=ACCENT, width=4)
+        d.line((55, 12, 41, 26), fill=ACCENT, width=4)
+    elif kind == "screenoff":
+        d.ellipse((20, 20, 44, 44), outline=WHITE, width=3)
+        d.line((19, 45, 45, 19), fill=ACCENT, width=5)
+    elif kind == "screenon":
+        d.ellipse((12, 23, 52, 41), outline=WHITE, width=3)
+        d.ellipse((26, 26, 38, 38), fill=ACCENT, outline=WHITE, width=2)
+    elif kind == "settings":
+        d.ellipse((23, 23, 41, 41), outline=WHITE, width=3)
+        for x0, y0, x1, y1 in (
+                (30, 8, 34, 17), (30, 47, 34, 56),
+                (8, 30, 17, 34), (47, 30, 56, 34),
+                (14, 14, 21, 21), (43, 43, 50, 50),
+                (43, 14, 50, 21), (14, 43, 21, 50)):
+            d.line((x0, y0, x1, y1), fill=ACCENT, width=4)
     else:
         centered(d, (0, 0, size, size), kind[:2].upper(), 22, WHITE,
                  max_width=size - 16)
@@ -267,6 +295,11 @@ def main() -> int:
         "mystic_tool_brightness": "brightness",
         "mystic_tool_download": "download",
         "mystic_tool_usb": "usb",
+        "mystic_tool_unmount": "unmount",
+        "mystic_tool_usboff": "usboff",
+        "mystic_tool_screenoff": "screenoff",
+        "mystic_tool_screenon": "screenon",
+        "mystic_tool_settings": "settings",
     }
     for name, kind in tool_icons.items():
         write_if_changed(theme / f"{name}.png", make_tool_icon(kind),
