@@ -203,6 +203,18 @@ for xml in root.rglob('*.xml'):
             r'<text color="[^"]*">.*?Design by @AlexBesida.*?</text>\s*</text>',
             '', s, flags=re.S)
 
+    if xml.name == 'ui.xml':
+        # The no-navbar template placed Console/Terminal over the last row of
+        # home buttons. Drop the dead lightning control and move both to the
+        # normal navbar line.
+        template = re.search(
+            r'(<template name="page_without_navbar">)(.*?)(</template>)', s, re.S)
+        if template:
+            block = template.group(2)
+            block = drop_button_with(block, '<icon resource="flash"/>')
+            block = block.replace('y="%row24_y%"', 'y="%navbar_btn_y%"')
+            s = (s[:template.start(2)] + block + s[template.end(2):])
+
     if xml.name == 'portrait.xml':
         # Lock screen: keep only the Mystic logo, remove the second overlapping
         # graphic and the leftover torch/lightning buttons.
@@ -349,6 +361,10 @@ for xml in root.rglob('*.xml'):
             s = re.sub(
                 r'(<string name="%s">).*?(</string>)' % re.escape(key),
                 lambda m: m.group(1) + value + m.group(2), s)
+        s = re.sub(
+            r'(<string name="about_pbrp">).*?(</string>)',
+            r'\1About\2', s)
+        s = s.replace('<!--About Mystic-->', '<!--About-->')
         # No OTA feature exists in this TWRP-based build, so remove the
         # leftover OTA string resources from every translation.
         s = re.sub(
@@ -368,6 +384,8 @@ for xml in root.rglob('*.xml'):
     s = re.sub(r'\{@([^=}]+)=([^}]*)\}',
                lambda m: '{@' + m.group(1) + '=' + scrub(m.group(2)) + '}', s)
     s = s.replace('Mystic-%tw_version%', '0.1.0')
+    s = s.replace('{@about_pbrp=About Mystic}', '{@about_pbrp=About}')
+    s = s.replace('<text>About Mystic</text>', '<text>About</text>')
     s = re.sub(r'<title>.*?</title>', '<title>MysticRecovery</title>', s, flags=re.S)
     s = re.sub(r'<author>.*?</author>', '<author>Mystic</author>', s, flags=re.S)
     s = s.replace('#0090CA30', '#7C4DFF30').replace('#0090CA', '#7C4DFF')
@@ -383,6 +401,8 @@ assets.write_if_changed(images / 'splashlogo.png', assets.make_splash(719), Fals
 assets.write_if_changed(images / 'splashteamwin.png', assets.make_splash(719), False)
 assets.write_if_changed(images / 'power_logo.png', assets.make_power_logo(940, 377), False)
 assets.write_if_changed(images / 'lock_screen_gfx.png', assets.make_lock(997, 633), False)
+assets.write_if_changed(images / 'slider_touch.png', assets.make_slider_touch(), False)
+assets.write_if_changed(images / 'slider_used.png', assets.make_slider_used(), False)
 cards = {
     'main_button_pbrp_about.png': 'ABOUT MYSTICRECOVERY',
     'main_button_pbrp_custom.png': 'CUSTOMIZE',
