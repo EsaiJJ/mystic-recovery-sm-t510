@@ -139,6 +139,15 @@ def make_slider_touch(w: int = 265, h: int = 175):
     return im
 
 
+def make_reboot_button(w: int = 500, h: int = 210):
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((6, 6, w - 7, h - 7), radius=30,
+                        fill=CARD, outline=ACCENT_DIM, width=3)
+    d.line((30, h - 24, w - 30, h - 24), fill=ACCENT, width=3)
+    return im
+
+
 def make_mode_fab(label: str, size: int = 175):
     im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)

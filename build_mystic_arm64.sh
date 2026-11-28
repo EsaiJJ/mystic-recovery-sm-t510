@@ -233,7 +233,9 @@ for xml in root.rglob('*.xml'):
             '<image name="filter" filename="install_filter_FAB" retainaspect="1"/>',
             '<image name="filter" filename="install_filter_FAB" retainaspect="1"/>\n'
             '\t\t<image name="mode_img" filename="mystic_img_fab" retainaspect="1"/>\n'
-            '\t\t<image name="mode_zip" filename="mystic_zip_fab" retainaspect="1"/>')
+            '\t\t<image name="mode_zip" filename="mystic_zip_fab" retainaspect="1"/>\n'
+            '\t\t<image name="mystic_reboot_button" '
+            'filename="mystic_reboot_button" retainaspect="1"/>')
 
     if xml.name == 'portrait.xml':
         # Lock screen: keep only the Mystic logo, remove the second overlapping
@@ -242,6 +244,58 @@ for xml in root.rglob('*.xml'):
             r'<image>\s*<image resource="lock_screen_gfx"/>.*?</image>',
             '', s, flags=re.S)
         s = drop_button_with(s, 'button_torch')
+
+        # Reboot page: remove the donation line and replace the cramped 533px
+        # buttons with a narrower, evenly spaced two-column grid.
+        old_style = (
+            '\t\t<style name="main_button_half_height_new">\n'
+            '\t\t\t<highlight color="%highlight_color%"/>\n'
+            '\t\t\t<font resource="font_card" color="%text_main_button_color%"/>\n'
+            '\t\t\t<image resource="main_button_half_height_new"/>\n'
+            '\t\t</style>')
+        if old_style in s:
+            s = s.replace(old_style, old_style + '\n\n'
+                '\t\t<style name="mystic_reboot_button">\n'
+                '\t\t\t<highlight color="%highlight_color%"/>\n'
+                '\t\t\t<font resource="font_card" color="%text_main_button_color%"/>\n'
+                '\t\t\t<image resource="mystic_reboot_button"/>\n'
+                '\t\t</style>')
+
+        reboot = re.search(r'(<page name="reboot">)(.*?)(</page>)', s, re.S)
+        if reboot:
+            block = reboot.group(2)
+            block = re.sub(
+                r'\s*<text style="text_sub_header">\s*'
+                r'<placement x="%reboot_text_sub_header_x_300%" y="%row8_y%"/>\s*'
+                r'<text>\{@pb_donate=[^<]*</text>\s*</text>',
+                '', block, count=1)
+            block = block.replace(
+                '<condition var1="tw_download_mode" var2="1"/>\n'
+                '\t\t\t\t<text>{@rb_download_btn=Download}</text>\n'
+                '\t\t\t\t<placement x="%reboot_main_button_half_height_new_x_520%" y="%row16_y%"/>',
+                '<condition var1="tw_download_mode" var2="1"/>\n'
+                '\t\t\t\t<text>{@rb_download_btn=Download}</text>\n'
+                '\t\t\t\t<placement x="550" y="1040">\n'
+                '\t\t\t\t\t<conditions>\n'
+                '\t\t\t\t\t\t<condition var1="tw_reboot_bootloader" var2="0"/>\n'
+                '\t\t\t\t\t</conditions>\n'
+                '\t\t\t\t</placement>\n'
+                '\t\t\t\t<placement x="550" y="1280">\n'
+                '\t\t\t\t\t<conditions>\n'
+                '\t\t\t\t\t\t<condition var1="tw_reboot_bootloader" var2="1"/>\n'
+                '\t\t\t\t\t</conditions>\n'
+                '\t\t\t\t</placement>')
+            block = block.replace('style="main_button_half_height_new"',
+                                  'style="mystic_reboot_button"')
+            block = block.replace(
+                'x="%reboot_main_button_half_height_new_x_20%"', 'x="30"')
+            block = block.replace(
+                'x="%reboot_main_button_half_height_new_x_520%"', 'x="550"')
+            block = block.replace('y="%row10_y%"', 'y="800"')
+            block = block.replace('y="%row13_y%"', 'y="1040"')
+            block = block.replace('y="%row16_y%"', 'y="1280"')
+            block = block.replace('y="%row19_y%"', 'y="1520"')
+            s = s[:reboot.start(2)] + block + s[reboot.end(2):]
 
         # The read-only slider text used the dark 45px style and crowded the
         # control. Use the smaller white font so the full label fits cleanly.
@@ -569,6 +623,7 @@ assets.write_if_changed(images / 'lock_screen_gfx.png', assets.make_lock(997, 63
 assets.write_if_changed(images / 'slider_touch.png', assets.make_slider_touch(), False)
 assets.write_if_changed(images / 'mystic_img_fab.png', assets.make_mode_fab('IMG'), False)
 assets.write_if_changed(images / 'mystic_zip_fab.png', assets.make_mode_fab('ZIP'), False)
+assets.write_if_changed(images / 'mystic_reboot_button.png', assets.make_reboot_button(), False)
 cards = {
     'main_button_pbrp_about.png': 'ABOUT MYSTICRECOVERY',
     'main_button_pbrp_custom.png': 'CUSTOMIZE',
