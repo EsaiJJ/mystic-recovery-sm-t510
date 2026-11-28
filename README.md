@@ -1,57 +1,105 @@
 # MysticRecovery for Samsung Galaxy Tab A 10.1 (SM-T510 / gta3xlwifi)
 
-MysticRecovery is a source-built rebrand of
-[PitchBlack Recovery Project](https://github.com/PitchBlackRecoveryProject)
-for the Samsung Galaxy Tab A 10.1" 2019 Wi-Fi tablet (Exynos 7904).
+MysticRecovery is a PitchBlack/Mystic-themed recovery for the Samsung Galaxy
+Tab A 10.1" 2019 Wi-Fi tablet (SM-T510, `gta3xlwifi`, Exynos 7904).
 
-This repository contains only the device configuration, rebrand automation,
-build wrapper and packaging logic. The recovery engine itself is compiled
-from the official PBRP `android-12.1` sources.
+This repository contains the device configuration, branding automation,
+packaging logic, and an **arm64 image rebuild script**. The arm64 image is
+assembled from the proven TWRP 3.7.1_12 ARM64 kernel/DTBO/ramdisk and the
+PitchBlack/Mystic theme resources, which avoids the broken 32-bit userspace
+produced by the standalone PBRP source build.
 
 ## Status
 
-Scaffold and build automation are complete; **no image in this repository has
-been built or tested on hardware yet**. Treat every build as experimental and
-keep a known-good recovery/backup available.
+- Supported image: `dist/MysticRecovery-gta3xlwifi-arm64-1.0.img` and its Odin
+  tar/tar.md5 package.
+- The arm64 image has been structurally verified: aarch64 recovery binary,
+  matching kernel and DTBO, `exynos7904` hardware name, platform-specific
+  fstab, MysticRecovery theme and branding, and size under the 45 MiB recovery
+  partition.
+- The old `Mystic-Recovery-gta3xlwifi-1.0.*` artifacts are legacy 32-bit
+  PBRP/Mystic builds. Do not flash them on this tablet.
+- The direct PBRP source build (`./build_mystic.sh all`) remains experimental
+  and is not the supported image path.
 
-## Device facts used here
+## Device facts
 
 | Item | Value |
 | --- | --- |
 | Model | SM-T510 |
 | Codename | `gta3xlwifi` |
-| SoC | Exynos 7904, reported by stock firmware as `exynos7885` / `universal7885` |
-| Architecture | 32-bit recovery userspace (`armeabi-v7a`, Cortex-A53) |
-| Display | 1200 x 1920 |
+| SoC | Exynos 7904 |
+| Recovery hardware name | `exynos7904` |
+| Board name | `SRPSA25A005RU` |
+| Supported userspace | ARM64 / `arm64-v8a` |
+| Kernel | `4.4.302-g00e4b948-dirty` from the known-good SM-T510 recovery |
+| DTBO | matching 163,840-byte DTBO from the same image |
+| TWRP theme resolution | 1080 x 1920 |
 | Boot image | kernel base `0x10000000`, page size 2048, header v1 |
 | Recovery partition | 45 MiB (`0x02D00000`) |
-| Prebuilt kernel / DTBO | from `gta3xlwifi-dev/android_device_samsung_gta3xlwifi_twrp` |
-
-The base tree contains some values copied from another Samsung device
-(`Galaxy A14` MTP name and a 1080x2408 screen). Those are corrected here.
-Do not change `TARGET_SOC` to `exynos7904`; the stock kernel and bootloader
-use the `exynos7885`/`universal7885` names.
+| Boot cmdline | `androidboot.hardware=exynos7904 androidboot.selinux=enforcing buildvariant=eng` |
 
 ## Host requirements
 
-- Ubuntu 22.04 or 24.04 (or a compatible Debian host).
-- At least **100 GiB free disk**; the build script refuses to start below
-  80 GiB unless `SKIP_DISK_CHECK=1`.
-- 16 GiB RAM recommended, plus swap.
-- Java 11 for the AOSP 12 tree (the build script selects it when installed).
-- `repo`, `git`, `rsync`, `python3`, and the normal AOSP build packages.
+For the arm64 rebuild:
 
-The helper can install Ubuntu packages and the `repo` launcher:
+- Linux host with `python3`, `cpio`, `xz`, `zip`, `tar`, `md5sum`, `sha256sum`.
+- The known-good ARM64 TWRP image for this tablet.
+- The Mystic/PBRP image that carries the desired theme resources.
+- A source tree with `system/tools/mkbootimg/mkbootimg.py` (the PBRP tree from
+  `./build_mystic.sh sync` is sufficient; no rebuild or sync is required).
+
+For the legacy full source build:
+
+- Ubuntu 22.04/24.04-compatible host, 100 GiB free disk, 16 GiB RAM, Java 11,
+  `repo`, and the normal AOSP build packages.
+
+The helper can install the full build dependencies:
 
 ```bash
 ./build_mystic.sh install-deps
 ```
 
-It installs `repo` into `$HOME/bin`; ensure that directory is on `PATH`.
+## Building the supported arm64 image
 
-## Building
+```bash
+export MYSTIC_SRC="$HOME/mystic-src"
+export MYSTIC_GOOD_TWRP="$HOME/Downloads/sm t510/twrp-3.7.1_12-gta3xlwifi-arm64-20261128.img"
+export MYSTIC_THEME_IMAGE="dist/Mystic-Recovery-gta3xlwifi-1.0.img"
 
-Choose a source directory on a large filesystem:
+./build_mystic.sh arm64
+```
+
+The script does not run `repo sync` and does not rebuild the PBRP userspace.
+It:
+
+1. extracts the known-good kernel, DTBO and ramdisk;
+2. keeps the proven `exynos7904` init rc, fstab, vendor services and ARM64
+   binaries;
+3. overlays the Mystic/PitchBlack `twres`, charger images and branding props;
+4. rebuilds the boot image with the original header values and appends the
+   `SEANDROIDENFORCE` trailer;
+5. packages an Odin tar/tar.md5, a flashable zip and `dist/SHA256SUMS.arm64`.
+
+Expected outputs:
+
+```text
+dist/MysticRecovery-gta3xlwifi-arm64-1.0.img
+dist/MysticRecovery-gta3xlwifi-arm64-1.0.tar
+dist/MysticRecovery-gta3xlwifi-arm64-1.0.tar.md5
+dist/MysticRecovery-gta3xlwifi-arm64-1.0-flashable.zip
+dist/SHA256SUMS.arm64
+```
+
+Verify the package:
+
+```bash
+cd dist && sha256sum -c SHA256SUMS.arm64
+```
+
+## Legacy source build
+
+The original PBRP source path is retained for experimentation only:
 
 ```bash
 export MYSTIC_SRC=/srv/android/mystic-pbrp
@@ -63,54 +111,37 @@ export JOBS=16
 ./build_mystic.sh package
 ```
 
-Or run the whole sequence:
+Modes:
 
-```bash
-./build_mystic.sh all
-```
-
-What each mode does:
-
-- `sync`: `repo init`/`repo sync` the PBRP `android-12.1` manifest, fetch the
-  `gta3xlwifi` base tree via `local_manifests/mystic.xml`, and overlay this
-  repository's device files over it.
-- `brand`: rewrite user-facing PBRP/PitchBlack strings and tool paths, change
-  the accent colour from `#0090CA` to `#7C4DFF`, rename
-  `vendor/utils/PBRP` to `vendor/utils/Mystic`, and regenerate the splash,
-  logo, about and PBRP button images using Pillow.
+- `sync`: `repo init`/`repo sync` of PBRP `android-12.1`, plus the gta3xlwifi
+  tree and this repository's overlay.
+- `brand`: rewrites visible PBRP strings, accent colour and asset paths.
 - `build`: `lunch mystic_gta3xlwifi-eng`, then `mka recoveryimage` and
   `mka pbrp`.
-- `package`: copy `recovery.img`, create an Odin `.tar`/`.tar.md5`, keep the
-  flashable ZIP, and write `dist/SHA256SUMS`.
+- `package`: creates the legacy dist artifacts and `dist/SHA256SUMS`.
 
-Expected outputs:
-
-```text
-out/target/product/gta3xlwifi/recovery.img
-out/target/product/gta3xlwifi/Mystic-gta3xlwifi-*.zip
-dist/Mystic-Recovery-gta3xlwifi-1.0.img
-dist/Mystic-Recovery-gta3xlwifi-1.0.tar
-dist/Mystic-Recovery-gta3xlwifi-1.0.tar.md5
-dist/Mystic-Recovery-gta3xlwifi-1.0-flashable.zip
-```
-
-`mka recoveryimage` alone only produces `recovery.img`. The flashable ZIP is
-produced by `mka pbrp` and contains the PBRP/Mystic tools payload that is
-installed to `/sdcard/Mystic/tools`.
+This path still produces a 32-bit ARM userspace because the available
+gta3xlwifi TWRP device tree uses `TARGET_ARCH := arm`. kernel/DTBO fixes alone
+do not change that.
 
 ## Flashing
 
-1. Unlock the SM-T510 bootloader and enable USB debugging.
-2. Back up anything important. Flashing recovery can wipe data.
-3. Download mode: power off, then hold **Volume Down + Power** and connect USB.
-4. In Odin, load `dist/Mystic-Recovery-gta3xlwifi-1.0.tar` in **AP**.
-5. Disable **Auto Reboot**, flash, then boot directly into recovery with
-   **Volume Up + Power**.
-6. Optional: flash `dist/Mystic-Recovery-gta3xlwifi-1.0-flashable.zip` from
-   recovery to install the Mystic tools payload.
+1. Back up anything important.
+2. Boot the tablet into Download Mode: power off, then hold **Volume Up +
+   Volume Down** while connecting USB.
+3. In Odin, put this file in **AP**:
+   `dist/MysticRecovery-gta3xlwifi-arm64-1.0.tar`
+4. Leave **Re-Partition** unchecked.
+5. Flash, then boot directly to recovery with **Power + Volume Up**.
+6. Optional: sideload
+   `dist/MysticRecovery-gta3xlwifi-arm64-1.0-flashable.zip` to install the
+   Mystic tools payload.
 
-If recovery does not boot, re-flash a known-good recovery immediately and
-capture the Odin/recovery log before changing anything else.
+Do not flash the legacy 32-bit `Mystic-Recovery-gta3xlwifi-1.0.tar`.
+
+A recovery-only flash cannot fix an Android bootloop caused by `boot`,
+`system` or `vendor`. If Android still bootloops after a correct recovery-only
+flash, reflash the matching AP/boot or full ROM.
 
 ## Branding details
 
@@ -118,25 +149,22 @@ capture the Odin/recovery log before changing anything else.
 - Accent: **`#7C4DFF`**.
 - User data path for themes, fonts and tools: **`/sdcard/Mystic`**.
 - Flashable ZIP prefix: **`Mystic-`**.
-- Safe rebrand mode leaves internal identifiers (`PB_*`, `pbrp` make targets,
-  `ro.pb.*`, resource filenames) unchanged so the PBRP engine keeps working.
-- Copyright/license lines are preserved.
+- Internal `PB_*`, `pbrp` make targets and `ro.pb.*` identifiers are preserved
+  so the PBRP engine keeps working.
+- Copyright and license lines are preserved.
 
-Review or re-check branding on a synchronized tree:
+Check branding on a synchronized tree:
 
 ```bash
 ./scripts/mystic-rebrand.sh --root "$MYSTIC_SRC" --dry-run
 ./scripts/mystic-rebrand.sh --root "$MYSTIC_SRC" --check
 ```
 
-Image generation requires Pillow (`python3-pil`, installed by
-`install-deps`). Use `--no-assets` if you want to keep the original theme
-images.
-
 ## Repository layout
 
 ```text
 build_mystic.sh                         build/sync/brand/package wrapper
+build_mystic_arm64.sh                   supported arm64 image rebuild script
 device/samsung/gta3xlwifi/              BoardConfig, product, fstab, mkbootimg
 local_manifests/mystic.xml              base gta3xlwifi tree
 scripts/mystic-rebrand.sh               branding wrapper
@@ -147,19 +175,20 @@ scripts/mystic_assets.py                Pillow splash/logo/button generator
 
 ## Known limitations
 
-- Encryption support is intentionally disabled until the correct keymaster,
-  keydata and metadata configuration is verified for this tablet.
-- Vendor/data/product partition sizes are not asserted beyond the recovery
-  image limit; do not add guessed sizes.
-- PBRP `android-12.1` with the `twrp-11` device tree has not been validated on
-  hardware in this repository.
-- Developers do not have enough disk for a full AOSP build. The
-  build job expects a self-hosted runner with at least 100 GiB free.
+- The arm64 image reuses the kernel, DTBO and recovery engine from the known-good
+  TWRP release; it is not yet a clean arm64 source-tree rebuild.
+- PBRP-only binaries from the 32-bit build are not copied into the arm64
+  image because they cannot be used by the aarch64 userspace.
+- The included flashable zip reuses the existing Mystic tools payload; its
+  `magiskboot` helper is retained from the original package.
+- Encryption and FBE behaviour follow the known-good TWRP base and have not
+  been modified by this repository.
+- The direct PBRP source build remains unvalidated on hardware.
 
 ## Legal
 
 PBRP, TWRP and the Android build system are distributed under their respective
-open-source licenses (Apache-2.0 and GPL where applicable). This repository
-keeps those notices intact. You are responsible for complying with the
-licenses of every component you build and redistribute, and for any warranty,
-bootloader-unlock or data-loss consequences of flashing experimental software.
+open-source licenses. This repository keeps those notices intact. You are
+responsible for complying with the licenses of every component you build and
+redistribute, and for any warranty, bootloader-unlock or data-loss consequences
+of flashing experimental software.

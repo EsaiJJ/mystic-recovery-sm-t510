@@ -15,6 +15,10 @@
 
 LOCAL_PATH := $(call my-dir)
 
+# AOSP 12 no longer defines this variable, but the custom recovery rule below
+# uses it to capture the boot image ID.
+RECOVERYIMAGE_ID_FILE := $(PRODUCT_OUT)/recovery-image-id.txt
+
 ifeq ($(strip $(BOARD_KERNEL_SEPARATED_DT)),true)
 ifneq ($(strip $(BOARD_KERNEL_PREBUILT_DT)),true)
 ifeq ($(strip $(BUILD_TINY_ANDROID)),true)

@@ -14,10 +14,10 @@ DEVICE_PATH := device/samsung/gta3xlwifi
 # ---------------------------------------------------------------------------
 # Architecture
 # ---------------------------------------------------------------------------
-# This tree deliberately builds a 32-bit recovery userspace. The Exynos 7904
-# kernel is 64-bit capable, but the working TWRP trees for this tablet use
-# TARGET_ARCH := arm. Do not switch to arm64 unless you also rebuild/replace
-# the prebuilt kernel, DTBO and recovery binaries.
+# The legacy full-source PBRP path deliberately builds a 32-bit recovery
+# userspace. The supported arm64 image is produced by build_mystic_arm64.sh
+# from the known-good TWRP ARM64 base instead. Do not switch this source path
+# to arm64 unless you also replace the userspace binaries and libraries.
 TARGET_ARCH := arm
 TARGET_ARCH_VARIANT := armv8-a
 TARGET_CPU_ABI := armeabi-v7a
@@ -32,8 +32,9 @@ ENABLE_SCHEDBOOST := true
 # ---------------------------------------------------------------------------
 # Platform
 # ---------------------------------------------------------------------------
-# Exynos 7904 is reported by the stock bootloader/kernel using the
-# exynos7885/universal7885 platform names. These values are intentional.
+# These platform names are retained for the legacy 32-bit PBRP source path.
+# The supported arm64 image uses exynos7904 / universal7904 from the
+# known-good TWRP base and does not consume these values.
 TARGET_SOC := exynos7885
 TARGET_BOARD_PLATFORM := exynos5
 TARGET_BOARD_PLATFORM_GPU := mali-g71
@@ -48,8 +49,8 @@ TARGET_USES_UEFI := true
 # ---------------------------------------------------------------------------
 BOARD_KERNEL_BASE := 0x10000000
 BOARD_KERNEL_PAGESIZE := 2048
-BOARD_KERNEL_CMDLINE := androidboot.selinux=permissive
-BOARD_MKBOOTIMG_ARGS := --kernel_offset 0x00008000 --ramdisk_offset 0x01000000 --tags_offset 0x00000100 --header_version 1 --board SRPSA25A003RU
+BOARD_KERNEL_CMDLINE := androidboot.hardware=exynos7904 androidboot.selinux=enforcing
+BOARD_MKBOOTIMG_ARGS := --kernel_offset 0x00008000 --ramdisk_offset 0x01000000 --tags_offset 0x00000100 --header_version 1 --board SRPSA25A005RU
 
 TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/kernel
 BOARD_INCLUDE_RECOVERY_DTBO := true
@@ -58,6 +59,14 @@ BOARD_PREBUILT_DTBOIMAGE := $(DEVICE_PATH)/prebuilt/recovery_dtbo
 # Samsung bootloader expects the SEANDROIDENFORCE trailer. The custom
 # mkbootimg rule adds it and enforces the recovery partition size.
 BOARD_CUSTOM_BOOTIMG_MK := $(DEVICE_PATH)/mkbootimg.mk
+
+# The recovery partition is 45 MiB. nano pulls in the full ncurses terminfo
+# database (~12 MiB uncompressed), so drop the optional editor to fit.
+TW_EXCLUDE_NANO := true
+
+# Keep the shipped UI English-only; the full translation set and its CJK
+# fonts do not fit alongside the kernel in this partition.
+PB_ENGLISH := true
 
 # ---------------------------------------------------------------------------
 # Partitions and raw flash limits

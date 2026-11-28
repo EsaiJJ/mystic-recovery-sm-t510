@@ -1,0 +1,9 @@
+# Match the hardware name used by the working SM-T510 recovery.
+on init
+    setprop sys.usb.configfs 1
+    install_keyring
+    write /proc/sys/kernel/hung_task_timeout_secs 0
+    write /sys/class/power_supply/battery/siop_level 0
+
+on fs
+    export ANDROID_ROOT /system_root

@@ -36,6 +36,12 @@ REQUIRED_FREE_KB=$((80 * 1024 * 1024))
 export LC_ALL=C
 export PATH="$HOME/bin:$PATH"
 
+# AOSP 12.1 scripts still import `imp`, which Python 3.12+ removed.
+# Only prepend the shim when the running Python really lacks the module.
+if ! python3 -c 'import imp' >/dev/null 2>&1; then
+    export PYTHONPATH="$ROOT/compat${PYTHONPATH:+:$PYTHONPATH}"
+fi
+
 if [[ -d /usr/lib/jvm/java-11-openjdk-amd64 && -z "${JAVA_HOME:-}" ]]; then
     export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
     export PATH="$JAVA_HOME/bin:$PATH"
@@ -72,10 +78,24 @@ install_deps() {
     fi
 
     "${apt_cmd[@]}" update
+
+    # Ubuntu 25.10+ renamed these two packages; use whichever name exists.
+    local xml_pkg lz4_pkg
+    if apt-cache show libxml2 2>/dev/null | grep -q '^Package:'; then
+        xml_pkg=libxml2
+    else
+        xml_pkg=libxml2-16
+    fi
+    if apt-cache show liblz4-tool 2>/dev/null | grep -q '^Package:'; then
+        lz4_pkg=liblz4-tool
+    else
+        lz4_pkg=lz4
+    fi
+
     "${apt_cmd[@]}" install -y --no-install-recommends \
         bc bison build-essential ca-certificates ccache curl file flex \
-        g++-multilib gcc-multilib git gnupg gperf libelf-dev liblz4-tool \
-        libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop openjdk-11-jdk \
+        g++-multilib gcc-multilib git gnupg gperf libelf-dev "$lz4_pkg" \
+        libsdl1.2-dev libssl-dev "$xml_pkg" libxml2-utils lzop openjdk-11-jdk \
         pngcrush python3 python3-pil rsync schedtool squashfs-tools unzip \
         xsltproc zip zlib1g-dev
 
@@ -147,6 +167,9 @@ build_recovery() {
     (
         cd "$SRC"
         set +u
+        # The minimal local manifest omits optional CTS/test/vendor modules
+        # that the full-platform dependency graph still references.
+        export ALLOW_MISSING_DEPENDENCIES=true
         # shellcheck disable=SC1091
         source build/envsetup.sh
         if ! lunch "$LUNCH_TARGET"; then
@@ -229,8 +252,9 @@ Modes:
   install-deps   install Ubuntu/Debian host packages and the repo launcher
   sync           repo init/sync PBRP, add gta3xlwifi tree, overlay Mystic config
   brand          apply Mystic branding to a synchronized tree
-  build          build recoveryimage and the PBRP/Mystic flashable ZIP
+  build          build recoveryimage and the PBRP/Mystic flashable ZIP (32-bit source build)
   package        create recovery.img, Odin .tar/.tar.md5 and ZIP copies in dist/
+  arm64          build the working arm64 image from the known-good TWRP base + Mystic theme
   all            sync + brand + build + package
 
 Environment:
@@ -238,6 +262,8 @@ Environment:
   JOBS             parallel build jobs (default: nproc)
   SKIP_DISK_CHECK  set to 1 to bypass the 80 GiB free-space guard
   MYSTIC_ACCENT_HEX  accent colour without # (default: 7C4DFF)
+  MYSTIC_GOOD_TWRP   known-good arm64 TWRP image for `arm64` mode
+  MYSTIC_THEME_IMAGE Mystic/PBRP image carrying the theme for `arm64` mode
 EOF
 }
 
@@ -247,6 +273,7 @@ case "${1:-all}" in
     brand)        brand_sources ;;
     build)        build_recovery ;;
     package)      package_outputs ;;
+    arm64)        "$ROOT/build_mystic_arm64.sh" ;;
     all)
         sync_sources
         brand_sources
