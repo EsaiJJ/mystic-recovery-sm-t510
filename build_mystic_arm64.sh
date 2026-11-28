@@ -111,49 +111,156 @@ import re, shutil, sys
 root = Path(sys.argv[1])
 scripts = Path(sys.argv[2])
 
+
+def scrub(text):
+    # Visible branding only. Translation keys such as `twrp_header` and
+    # `pbrp_special_btn` must stay untouched or the engine reports missing
+    # string resources and falls back to unbranded defaults.
+    phrases = (
+        (r'Team Win Recovery Project', 'MysticRecovery'),
+        (r'Team Win Recovery', 'MysticRecovery'),
+        (r'TeamWin', 'Mystic'),
+        (r'PitchBlackRecoveryProject', 'MysticRecovery'),
+        (r'PitchBlack Recovery Project', 'MysticRecovery'),
+        (r'PitchBlack', 'MysticRecovery'),
+        (r'PBRP', 'MysticRecovery'),
+        (r'TWRP', 'MysticRecovery'),
+        (r'twrp', 'MysticRecovery'),
+    )
+    for pattern, value in phrases:
+        text = re.sub(pattern, value, text, flags=re.IGNORECASE)
+    return text
+
+
+def scrub_text_payload(text):
+    # Protect {@key=visible default} tokens so only the default gets rebranded.
+    tokens = []
+
+    def stash(match):
+        tokens.append('{@' + match.group(1) + '=' + scrub(match.group(2)) + '}')
+        return '\x00%d\x00' % (len(tokens) - 1)
+
+    out = re.sub(r'\{@([^=}]+)=([^}]*)\}', stash, text)
+    out = scrub(out)
+    for index, token in enumerate(tokens):
+        out = out.replace('\x00%d\x00' % index, token)
+    return out
+
+
+def drop_button_with(xml_text, needle):
+    return re.sub(
+        r'<button\b[^>]*>.*?</button>',
+        lambda m: '' if needle in m.group(0) else m.group(0),
+        xml_text, flags=re.S)
+
+
+about_values = {
+    'device_name': 'Device: SM-T510',
+    'device_codename': 'Codename: gta3xlwifi',
+    'pb_version': 'Version: 0.1.0',
+    'build_date': 'Build: 2026-11-28',
+    'device_maintainer1': 'Maintainer: EsaiJJ (MysticHero)',
+}
+
 for xml in root.rglob('*.xml'):
     s = xml.read_text(errors='replace')
-    s = re.sub(
-        r'<action>\s*<touch hkey="volup"[^>]*/>\s*'
-        r'<action function="flashlight"\s*/>\s*</action>',
-        '', s)
+
+    # Remove hardware-key wrappers and every flashlight/torch binding. The
+    # stock TWRP 3.7.1 engine has no flashlight action, and the volume-up
+    # binding fires during startup and restarts recovery in a loop.
     s = re.sub(
         r'<action>\s*<touch hkey="power"\s*/>\s*'
         r'<action function="overlay">reboot_secondary</action>\s*</action>',
         '', s)
+    s = re.sub(
+        r'<action>(?:(?!</action>).)*?flashlight(?:(?!</action>).)*?</action>',
+        '', s, flags=re.S)
     s = re.sub(r'<action function="flashlight"\s*/>', '', s)
-    # Full visible rebrand: no TWRP, TeamWin or PitchBlack/PBRP strings.
-    replacements = (
-        ('Team Win Recovery Project', 'MysticRecovery'),
-        ('PitchBlackRecoveryProject', 'MysticRecovery'),
-        ('PitchBlack Recovery Project', 'MysticRecovery'),
-        ('PitchBlack', 'MysticRecovery'),
-        ('PBRP', 'MysticRecovery'),
-        ('TeamWin', 'Mystic'),
-        ('TWRP', 'MysticRecovery'),
-    )
-    for old, new in replacements:
-        s = s.replace(old, new)
+    s = re.sub(r'<action>\s*<touch hkey="volup"[^>]*/>\s*</action>', '', s)
+    s = drop_button_with(s, 'flashlight')
 
-    def scrub(text):
-        phrases = (
-            (r'Team Win Recovery Project', 'MysticRecovery'),
-            (r'Team Win Recovery', 'MysticRecovery'),
-            (r'TeamWin', 'Mystic'),
-            (r'PitchBlackRecoveryProject', 'MysticRecovery'),
-            (r'PitchBlack Recovery Project', 'MysticRecovery'),
-            (r'PitchBlack', 'MysticRecovery'),
-            (r'PBRP', 'MysticRecovery'),
-            (r'TWRP', 'MysticRecovery'),
-            (r'twrp', 'MysticRecovery'),
-        )
-        for pattern, value in phrases:
-            text = re.sub(pattern, value, text, flags=re.IGNORECASE)
-        return text
+    # Splash screen: no "Project" subtitle and no third-party designer credit.
+    if xml.name == 'splash.xml':
+        s = re.sub(
+            r'<text color="[^"]*">.*?<text>Project</text>.*?</text>',
+            '', s, flags=re.S)
+        s = re.sub(
+            r'<text color="[^"]*">.*?Design by @AlexBesida.*?</text>\s*</text>',
+            '', s, flags=re.S)
 
-    s = re.sub(r'>([^<>]+)<', lambda m: '>' + scrub(m.group(1)) + '<', s)
+    # Remove the brush/Themes shortcut and the customizations page it opens.
+    s = drop_button_with(s, 'page">customizations')
+    if xml.name == 'extras.xml':
+        s = re.sub(
+            r'<page name="customizations">.*?</page>', '', s, flags=re.S)
+
+    # Remove the decorative "Mystic Special / Customize / MysticRecovery!"
+    # block and the mini info lines that render over the main buttons.
+    # Stop at the following Settings button so no enclosing tag is left behind.
+    s = re.sub(
+        r'<!--specialdetails-->.*?(?=<button style="main_button_back">)',
+        '', s, flags=re.S)
+    s = re.sub(
+        r"<!-- Button's Description-->.*?(?=</page>)", '', s, flags=re.S)
+
+    # Remove PBRP-only OTA settings from Special Settings.
+    ota_start = s.find('<text>{@SETTINGOTA=')
+    if ota_start != -1:
+        ota_end = s.find('pbrp.ml/docs/OTA</text>', ota_start)
+        if ota_end != -1:
+            ota_end += len('pbrp.ml/docs/OTA</text>')
+            s = s[:ota_start] + s[ota_end:]
+
+    # About page: static device info and the requested core contributors.
+    if xml.name == 'extras.xml':
+        s = s.replace('<condition var1="pb_info" var2="OFFICIAL"/>', '')
+        for key, value in about_values.items():
+            s = re.sub(
+                r'<text>\{@%s=[^<]*</text>' % re.escape(key),
+                '<text>%s</text>' % value, s)
+        contributor_block = re.compile(
+            r'<text>\s*<font resource="font_pb_tools"[^>]*/>\s*'
+            r'<placement[^>]*/>\s*'
+            r'<text>\{@core_contributors=[^<]*</text>\s*</text>'
+            r'(?:\s*<text\b[^>]*>.*?</text>\s*</text>)+', re.S)
+        replacement = (
+            '<text>\n'
+            '\t\t\t\t<font resource="font_pb_tools" color="%sub_header_color%"/>\n'
+            '\t\t\t\t<placement x="350" y="%row15_y%"/>\n'
+            '\t\t\t\t<text>{@core_contributors=Core Contributors}</text>\n'
+            '\t\t\t</text>\n'
+            '\t\t\t<text>\n'
+            '\t\t\t\t<font resource="font_sub_header" color="%sub_header_color%"/>\n'
+            '\t\t\t\t<placement x="%center_x%" y="%row16a_y%" placement="5"/>\n'
+            '\t\t\t\t<text>EsaiJJ (MysticHero)</text>\n'
+            '\t\t\t</text>\n')
+        s = contributor_block.sub(replacement, s, count=1)
+
+    # Language resources override the inline defaults, so fix those too.
+    if 'languages' in xml.parts:
+        for key, value in about_values.items():
+            s = re.sub(
+                r'(<string name="%s">).*?(</string>)' % re.escape(key),
+                lambda m: m.group(1) + value + m.group(2), s)
+        # No OTA feature exists in this TWRP-based build, so remove the
+        # leftover OTA string resources from every translation.
+        s = re.sub(
+            r'[ \t]*<string name="[^"]*(?:ota)[^"]*">.*?</string>[ \t]*(?:\n|$)',
+            '', s, flags=re.I | re.M)
+        s = re.sub(
+            r'[ \t]*<string name="[^"]*">[^<]*OTA[^<]*</string>[ \t]*(?:\n|$)',
+            '', s, flags=re.I | re.M)
+
+    # Visible strings and version display. Only rewrite innermost <text>,
+    # <string> and <description> payloads: action/page/variable values are also
+    # plain text nodes and must not be renamed.
+    for tag in ('text', 'string', 'description'):
+        s = re.sub(
+            r'(<%s\b[^>]*>)([^<]*)(</%s>)' % (tag, tag),
+            lambda m: m.group(1) + scrub_text_payload(m.group(2)) + m.group(3), s)
     s = re.sub(r'\{@([^=}]+)=([^}]*)\}',
                lambda m: '{@' + m.group(1) + '=' + scrub(m.group(2)) + '}', s)
+    s = s.replace('Mystic-%tw_version%', '0.1.0')
     s = re.sub(r'<title>.*?</title>', '<title>MysticRecovery</title>', s, flags=re.S)
     s = re.sub(r'<author>.*?</author>', '<author>Mystic</author>', s, flags=re.S)
     s = s.replace('#0090CA30', '#7C4DFF30').replace('#0090CA', '#7C4DFF')
@@ -166,9 +273,9 @@ assets.write_if_changed(images / 'logo.png', assets.make_mark(128), False)
 assets.write_if_changed(images / 'pb.png', assets.make_mark(128), False)
 assets.write_if_changed(images / 'about.png', assets.make_mark(119), False)
 assets.write_if_changed(images / 'splashlogo.png', assets.make_splash(719), False)
+assets.write_if_changed(images / 'splashteamwin.png', assets.make_splash(719), False)
 assets.write_if_changed(images / 'power_logo.png', assets.make_power_logo(940, 377), False)
-if (images / 'splashlogo.png').exists():
-    shutil.copyfile(images / 'splashlogo.png', images / 'splashteamwin.png')
+assets.write_if_changed(images / 'lock_screen_gfx.png', assets.make_lock(997, 633), False)
 cards = {
     'main_button_pbrp_about.png': 'ABOUT MYSTICRECOVERY',
     'main_button_pbrp_custom.png': 'CUSTOMIZE',
@@ -194,9 +301,9 @@ cat >> "$WORK/stage/prop.default" <<'EOF'
 # MysticRecovery / PitchBlack branding (arm64 port)
 #
 ro.mystic.brand=MysticRecovery
-ro.mystic.version=1.0
-ro.modversion=Mystic-12-arm64-20261128-gta3xlwifi-MYSTIC
-ro.pb.version=12-arm64-20261128-gta3xlwifi-MYSTIC
+ro.mystic.version=0.1.0
+ro.modversion=MysticRecovery-0.1.0-arm64-20261128-gta3xlwifi
+ro.pb.version=0.1.0-arm64-20261128-gta3xlwifi
 ro.pb.fingerprint=Mystic/12-arm64/gta3xlwifi/20261128:MysticRecovery
 ro.build.display.id=MysticRecovery-gta3xlwifi-arm64-1.0 eng.mystichero test-keys
 ro.build.description=MysticRecovery-gta3xlwifi-arm64-1.0 eng.mystichero test-keys

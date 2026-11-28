@@ -38,12 +38,27 @@ def font(size: int):
     return ImageFont.load_default()
 
 
-def centered(draw, box, text, size, fill=WHITE):
+_MEASURE = ImageDraw.Draw(Image.new("RGB", (1, 1))) if Image else None
+
+
+def fit_font(text: str, size: int, max_width: int | None):
+    chosen = font(size)
+    if max_width and _MEASURE is not None:
+        while size > 12:
+            box = _MEASURE.textbbox((0, 0), text, font=chosen)
+            if box[2] - box[0] <= max_width:
+                break
+            size -= 2
+            chosen = font(size)
+    return chosen
+
+
+def centered(draw, box, text, size, fill=WHITE, max_width=None):
     x0, y0, x1, y1 = box
     draw.text(
         ((x0 + x1) // 2, (y0 + y1) // 2),
         text,
-        font=font(size),
+        font=fit_font(text, size, max_width),
         fill=fill,
         anchor="mm",
     )
@@ -79,13 +94,27 @@ def make_splash(size: int = 719):
         outline=ACCENT_DIM,
         width=3,
     )
-    centered(d, (0, size * 0.25, size, size * 0.60), "MysticRecovery", 90, WHITE)
+    centered(d, (0, size * 0.25, size, size * 0.60), "MysticRecovery",
+             90, WHITE, max_width=size - 120)
     d.line(
         (size * 0.28, size * 0.71, size * 0.72, size * 0.71),
         fill=ACCENT_DIM,
         width=4,
     )
-    centered(d, (0, size * 0.68, size, size * 0.93), "SM-T510", 34, MUTED)
+    centered(d, (0, size * 0.68, size, size * 0.93), "SM-T510",
+             34, MUTED, max_width=size - 160)
+    return im
+
+
+def make_lock(w: int = 997, h: int = 633):
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((10, 10, w - 10, h - 10), radius=48,
+                        fill=(20, 20, 20, 220), outline=ACCENT, width=6)
+    centered(d, (0, h * 0.12, w, h * 0.60), "MysticRecovery",
+             130, WHITE, max_width=w - 100)
+    centered(d, (0, h * 0.60, w, h * 0.90), "SM-T510",
+             46, MUTED, max_width=w - 140)
     return im
 
 
@@ -93,7 +122,8 @@ def make_power_logo(w: int = 940, h: int = 377):
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     d.line((30, h - 42, w - 30, h - 42), fill=ACCENT_DIM, width=5)
-    centered(d, (0, 30, w, h * 0.75), "MysticRecovery", 110, WHITE)
+    centered(d, (0, 30, w, h * 0.75), "MysticRecovery",
+             110, WHITE, max_width=w - 100)
     return im
 
 
@@ -102,7 +132,7 @@ def make_card(w: int = 1080, h: int = 458, label: str = "MYSTIC"):
     d = ImageDraw.Draw(im)
     d.rounded_rectangle((4, 12, w - 5, h - 13), radius=36, fill=CARD, outline=ACCENT_DIM, width=4)
     d.rounded_rectangle((4, 12, 22, h - 13), radius=9, fill=ACCENT)
-    centered(d, (60, 0, w - 40, h), label, 96, WHITE)
+    centered(d, (60, 0, w - 40, h), label, 96, WHITE, max_width=w - 140)
     return im
 
 

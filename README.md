@@ -76,11 +76,13 @@ It:
 1. extracts the known-good kernel, DTBO and ramdisk;
 2. keeps the proven `exynos7904` init rc, fstab, vendor services and ARM64
    binaries;
-3. installs the full PitchBlack/Mystic `twres` layout and features, removes
-   only the volume-up `flashlight` and power-key reboot overlay bindings that
-   make the stock TWRP 3.7.1 engine restart in a loop, rewrites every visible
-   `TWRP`/`TeamWin`/`PitchBlack`/`PBRP` string to **MysticRecovery**, and
-   regenerates the splash/logo/button art with the Mystic branding;
+3. installs the full PitchBlack/Mystic `twres` layout, removes the flashlight,
+   OTA and Themes controls that the stock TWRP 3.7.1 engine cannot implement,
+   rewrites every visible `TWRP`/`TeamWin`/`PitchBlack`/`PBRP` string to
+   **MysticRecovery**, regenerates all splash/logo/lock/button art with the
+   Mystic branding (no "Project" subtitle or third-party credit), sets the
+   displayed version to `0.1.0`, and shows SM-T510 device info plus
+   `EsaiJJ (MysticHero)` as the core contributor;
 4. rebuilds the boot image with the original header values and appends the
    `SEANDROIDENFORCE` trailer;
 5. packages an Odin tar/tar.md5, a flashable zip and `dist/SHA256SUMS.arm64`.
