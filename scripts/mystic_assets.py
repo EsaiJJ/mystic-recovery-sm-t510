@@ -130,20 +130,12 @@ def make_power_logo(w: int = 940, h: int = 377):
 def make_slider_touch(w: int = 265, h: int = 175):
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle((8, 8, w - 9, h - 9), radius=36,
-                        fill=BG, outline=ACCENT, width=6)
-    centered(d, (0, 0, w, h - 18), "M", int(h * 0.62), ACCENT,
-             max_width=w - 40)
-    d.ellipse((w // 2 - 7, h - 30, w // 2 + 7, h - 16), fill=WHITE)
-    return im
-
-
-def make_slider_used(w: int = 963, h: int = 175):
-    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.rounded_rectangle((4, 24, w - 5, h - 25), radius=32,
-                        fill=(26, 24, 24, 255), outline=ACCENT_DIM, width=3)
-    d.line((40, h // 2, w - 40, h // 2), fill=ACCENT_DIM, width=4)
+    d.rounded_rectangle((6, 6, w - 7, h - 7), radius=58,
+                        fill=(31, 29, 29, 255))
+    d.rounded_rectangle((12, 12, w - 13, h - 13), radius=52,
+                        outline=(58, 54, 54, 255), width=2)
+    centered(d, (0, 0, w, h), "M", 52, WHITE, max_width=90)
+    d.ellipse((w // 2 - 5, h - 26, w // 2 + 5, h - 16), fill=ACCENT)
     return im
 
 
@@ -188,7 +180,6 @@ def main() -> int:
     write_if_changed(theme / "splashlogo.png", make_splash(719), args.dry_run)
     write_if_changed(theme / "power_logo.png", make_power_logo(940, 377), args.dry_run)
     write_if_changed(theme / "slider_touch.png", make_slider_touch(), args.dry_run)
-    write_if_changed(theme / "slider_used.png", make_slider_used(), args.dry_run)
 
     cards = {
         "main_button_pbrp_about.png": "ABOUT MYSTICRECOVERY",

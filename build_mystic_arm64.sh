@@ -223,6 +223,11 @@ for xml in root.rglob('*.xml'):
             '', s, flags=re.S)
         s = drop_button_with(s, 'button_torch')
 
+        # Advanced page had a "scroll down for more" notice with nothing below.
+        s = re.sub(
+            r'<image>\s*<image resource="scrolling_notice"/>.*?</image>',
+            '', s, flags=re.S)
+
         # Home screen: replace the mixed-size controls with one clean
         # 2-column x 5-row grid of identical large buttons.
         main2 = re.search(r'(<page name="main2">)(.*?)(</page>)', s, re.S)
@@ -237,7 +242,7 @@ for xml in root.rglob('*.xml'):
                 ('main_button_mount', 'mount_btn', 'Mount', 'mount', [], None),
                 ('main_button_advanced', 'advanced_btn', 'Advanced', 'advanced', [], None),
                 ('main_button_settings', 'settings_btn', 'Settings',
-                 'special_setting', [], 'main'),
+                 'settings', [], 'main'),
                 ('main_button_reboot', 'reboot_btn', 'Reboot', 'reboot', [], None),
                 ('main_button_specials_info', 'about_pbrp', 'About', 'about', [], None),
                 ('main_button_additional', 'tools1', 'Tools', 'tools', [], 'main2'),
@@ -296,6 +301,8 @@ for xml in root.rglob('*.xml'):
             s, flags=re.S)
 
     if xml.name == 'extras.xml':
+        s = re.sub(
+            r'<page name="special_setting">.*?</page>', '', s, flags=re.S)
         tools = re.search(r'(<page name="tools">)(.*?)(</page>)', s, re.S)
         if tools:
             block = tools.group(2)
@@ -364,6 +371,9 @@ for xml in root.rglob('*.xml'):
         s = re.sub(
             r'(<string name="about_pbrp">).*?(</string>)',
             r'\1About\2', s)
+        s = re.sub(
+            r'(<string name="SETTING">).*?(</string>)',
+            r'\1Settings\2', s)
         s = s.replace('<!--About Mystic-->', '<!--About-->')
         # No OTA feature exists in this TWRP-based build, so remove the
         # leftover OTA string resources from every translation.
@@ -402,7 +412,6 @@ assets.write_if_changed(images / 'splashteamwin.png', assets.make_splash(719), F
 assets.write_if_changed(images / 'power_logo.png', assets.make_power_logo(940, 377), False)
 assets.write_if_changed(images / 'lock_screen_gfx.png', assets.make_lock(997, 633), False)
 assets.write_if_changed(images / 'slider_touch.png', assets.make_slider_touch(), False)
-assets.write_if_changed(images / 'slider_used.png', assets.make_slider_used(), False)
 cards = {
     'main_button_pbrp_about.png': 'ABOUT MYSTICRECOVERY',
     'main_button_pbrp_custom.png': 'CUSTOMIZE',
