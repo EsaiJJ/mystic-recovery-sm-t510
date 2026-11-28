@@ -297,6 +297,38 @@ for xml in root.rglob('*.xml'):
             block = block.replace('y="%row19_y%"', 'y="1520"')
             s = s[:reboot.start(2)] + block + s[reboot.end(2):]
 
+        # Built-in tool pages should return to the screen that opened them,
+        # not always to Advanced.
+        for page_name in ('copylog', 'sideload'):
+            s = s.replace(
+                '<action function="page">%s</action>' % page_name,
+                '<action function="set">tw_back=advanced</action>\n'
+                '\t\t\t\t\t<action function="page">%s</action>' % page_name,
+                1)
+        fm_item = re.search(
+            r'(<listitem name="\{@file_manager_btn=File Manager\}">.*?'
+            r'</listitem>)', s, re.S)
+        if fm_item:
+            block = fm_item.group(1)
+            block = block.replace(
+                '<action function="page">filemanagerlist</action>',
+                '<action function="set">tw_back=advanced</action>\n'
+                '\t\t\t\t\t<action function="page">filemanagerlist</action>')
+            s = s[:fm_item.start(1)] + block + s[fm_item.end(1):]
+
+        for page_name in ('copylog', 'filemanagerlist', 'sideload'):
+            page = re.search(r'(<page name="%s">)(.*?)(</page>)' % page_name,
+                             s, re.S)
+            if not page:
+                continue
+            block = page.group(2)
+            block = block.replace(
+                '<action function="set">tw_back=advanced</action>', '')
+            block = block.replace(
+                '<action function="page">advanced</action>',
+                '<action function="page">%tw_back%</action>')
+            s = s[:page.start(2)] + block + s[page.end(2):]
+
         # The read-only slider text used the dark 45px style and crowded the
         # control. Use the smaller white font so the full label fits cleanly.
         s = s.replace(
@@ -498,16 +530,142 @@ for xml in root.rglob('*.xml'):
     if xml.name == 'extras.xml':
         s = re.sub(
             r'<page name="special_setting">.*?</page>', '', s, flags=re.S)
-        tools = re.search(r'(<page name="tools">)(.*?)(</page>)', s, re.S)
-        if tools:
-            block = tools.group(2)
-            block = block.replace('x="56"', 'x="32"')
-            block = block.replace('x="557"', 'x="560"')
-            for old, new in (('y="489"', 'y="484"'), ('y="654"', 'y="644"'),
-                             ('y="819"', 'y="804"'), ('y="984"', 'y="964"'),
-                             ('y="1149"', 'y="1124"')):
-                block = block.replace(old, new)
-            s = s[:tools.start(2)] + block + s[tools.end(2):]
+        s = re.sub(
+            r'<page name="rename_c">.*?</page>', '', s, flags=re.S)
+
+        def tool_button(x, y, icon, label, actions):
+            lines = [
+                '\t\t<button style="main_button_tools">',
+                '\t\t\t<placement x="%d" y="%d" textplacementmain="3"/>' %
+                (x, y),
+                '\t\t\t<icon resource="%s"/>' % icon,
+                '\t\t\t<text>%s</text>' % label,
+                '\t\t\t<actions>',
+            ]
+            lines.extend('\t\t\t\t' + action for action in actions)
+            lines.extend(['\t\t\t</actions>', '\t\t</button>'])
+            return '\n'.join(lines)
+
+        def common_action(action, param, text1, text2, complete):
+            return [
+                '<action function="set">tw_back=tools</action>',
+                '<action function="set">pb_reboot_recovery=0</action>',
+                '<action function="set">tw_has_cancel=0</action>',
+                '<action function="set">tw_has_action2=0</action>',
+                '<action function="set">tw_action=%s</action>' % action,
+                '<action function="set">tw_action_param=%s</action>' % param,
+                '<action function="set">tw_action_text1=%s</action>' % text1,
+                '<action function="set">tw_action_text2=%s</action>' % text2,
+                '<action function="set">tw_complete_text1=%s</action>' %
+                complete,
+                '<action function="page">action_page</action>',
+            ]
+
+        def confirm_action(action, param, text1, text2, slider, complete):
+            return [
+                '<action function="set">tw_back=tools</action>',
+                '<action function="set">pb_reboot_recovery=0</action>',
+                '<action function="set">tw_has_cancel=0</action>',
+                '<action function="set">tw_has_action2=0</action>',
+                '<action function="set">tw_action=%s</action>' % action,
+                '<action function="set">tw_action_param=%s</action>' % param,
+                '<action function="set">tw_text1=%s</action>' % text1,
+                '<action function="set">tw_text2=%s</action>' % text2,
+                '<action function="set">tw_text4=</action>',
+                '<action function="set">tw_slider_text=%s</action>' % slider,
+                '<action function="set">tw_complete_text1=%s</action>' %
+                complete,
+                '<action function="page">confirm_action</action>',
+            ]
+
+        tools_body = [
+            '\t\t<template name="page_without_logo"/>',
+            '',
+            '\t\t<image>',
+            '\t\t\t<image resource="main_button_black3"/>',
+            '\t\t\t<placement x="%indent%" y="%upper_header%"/>',
+            '\t\t</image>',
+            '\t\t<image>',
+            '\t\t\t<image resource="main_button_fixcontexts"/>',
+            '\t\t\t<placement x="45" y="%row3_header_y%"/>',
+            '\t\t</image>',
+            '\t\t<text style="text_l">',
+            '\t\t\t<placement x="%col1_x_header%" y="%row3abc_header_y%"/>',
+            '\t\t\t<text>Tools</text>',
+            '\t\t</text>',
+            '\t\t<text style="text_sub_header">',
+            '\t\t\t<placement x="%col1_x_header%" y="%row4_header_y%"/>',
+            '\t\t\t<text>Built-in recovery utilities</text>',
+            '\t\t</text>',
+            '',
+            tool_button(32, 324, 'console', 'Terminal', [
+                '<action function="set">tw_terminal_location=/</action>',
+                '<action function="page">terminalcommand</action>',
+            ]),
+            tool_button(560, 324, 'main_button_explorer', 'File Manager', [
+                '<action function="set">tw_back=tools</action>',
+                '<action function="page">filemanagerlist</action>',
+            ]),
+            tool_button(32, 484, 'main_button_adb', 'ADB Sideload', [
+                '<action function="set">tw_back=tools</action>',
+                '<action function="set">pb_reboot_recovery=0</action>',
+                '<action function="page">sideload</action>',
+            ]),
+            tool_button(560, 484, 'main_button_log', 'Copy Logs', [
+                '<action function="set">tw_back=tools</action>',
+                '<action function="set">pb_reboot_recovery=0</action>',
+                '<action function="page">copylog</action>',
+            ]),
+            tool_button(32, 644, 'screenshot_icon', 'Screenshot', [
+                '<action function="screenshot"/>',
+            ]),
+            tool_button(560, 644, 'main_button_reloadtheme', 'Reload Theme', [
+                '<action function="reload"/>',
+            ]),
+            tool_button(32, 804, 'main_button_fixcontexts', 'Fix Contexts',
+                        common_action(
+                            'fixcontexts', '',
+                            'Fix Contexts',
+                            'Restoring contexts on mounted partitions...',
+                            'Contexts Fixed')),
+            tool_button(560, 804, 'logo', 'Flash Current Recovery',
+                        confirm_action(
+                            'reflashtwrp', '',
+                            'Flash current MysticRecovery?',
+                            'This reflashes the recovery image currently '
+                            'running.',
+                            'Swipe to Flash Recovery',
+                            'MysticRecovery Reflashed')),
+            tool_button(32, 964, 'main_button', 'Open Recovery Script',
+                        common_action(
+                            'openrecoveryscript', '',
+                            'Open Recovery Script',
+                            'Run /cache/recovery/openrecoveryscript',
+                            'Recovery Script Finished')),
+            tool_button(560, 964, 'fingerprint', 'Decrypt Data', [
+                '<action function="set">tw_back=tools</action>',
+                '<action function="page">decrypt</action>',
+            ]),
+            '',
+            '\t\t<text style="text_sub_header">',
+            '\t\t\t<placement x="%indent%" y="1124"/>',
+            '\t\t\t<text>No extra zips required - every tool runs from '
+            'recovery.</text>',
+            '\t\t</text>',
+            '',
+            '\t\t<action>',
+            '\t\t\t<touch key="home"/>',
+            '\t\t\t<action function="page">main</action>',
+            '\t\t</action>',
+            '\t\t<action>',
+            '\t\t\t<touch key="back"/>',
+            '\t\t\t<action function="page">main</action>',
+            '\t\t</action>',
+        ]
+        tools_page = ('<page name="tools">\n' + '\n'.join(tools_body) +
+                      '\n\t\t</page>')
+        s = re.sub(r'\n\s*<page name="tools">.*?</page>',
+                   lambda match: '\n' + tools_page, s, count=1, flags=re.S)
 
     # Remove the brush/Themes shortcut and the customizations page it opens.
     s = drop_button_with(s, 'page">customizations')
