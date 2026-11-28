@@ -10,11 +10,11 @@ The failed 32-bit PBRP source-build files were removed.
 
 ## Status
 
-**First working recovery base: hardware-verified on SM-T510.**
+**First working recovery: hardware-verified on SM-T510.**
 
 - Supported image: `dist/MysticRecovery-gta3xlwifi-arm64-1.0.img` and its Odin
   `tar`/`tar.md5` package.
-- The same arm64 base with the earlier theme was verified after flashing:
+- Verified after flashing the current More Features build:
   - boots directly to recovery and stays there (restart count `1`, no loop);
   - `ro.twrp.version=3.7.1_12` (internal engine version, intentional);
   - `ro.mystic.brand=MysticRecovery`;
@@ -23,15 +23,12 @@ The failed 32-bit PBRP source-build files were removed.
     `/tmp/recovery.log`;
   - byte-accurate readback hash matches the built image;
   - the ROM ZIP in `/sdcard/MysticRecovery/` is untouched.
-- The current More Features rebuild was structurally verified from the built
-  image (theme XML, built-in actions, icon resources and checksums). The
-  on-device check should be repeated after flashing it.
 - The old `Mystic-Recovery-gta3xlwifi-1.0.*` artifacts are legacy 32-bit
   builds. Do not flash them on this tablet.
 - The failed source-build wrapper, device tree, local manifest, rebrand
   scripts and legacy GitHub Actions workflow were removed from this repository.
 
-Current SHA256 values are recorded in `dist/SHA256SUMS.arm64`:
+Current verified SHA256 values are recorded in `dist/SHA256SUMS.arm64`:
 
 ```text
 7bf34625d858298581abb28fdf71f5c10cc781001dccd6d45d85ebf8dc876d6b  MysticRecovery-gta3xlwifi-arm64-1.0.img
