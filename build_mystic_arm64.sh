@@ -202,6 +202,9 @@ for xml in root.rglob('*.xml'):
         s = re.sub(
             r'<text color="[^"]*">.*?Design by @AlexBesida.*?</text>\s*</text>',
             '', s, flags=re.S)
+        s = s.replace(
+            '<placement x="540" y="600" placement="4"/>',
+            '<placement x="540" y="960" placement="4"/>')
 
     if xml.name == 'ui.xml':
         # The no-navbar template placed Console/Terminal over the last row of
@@ -239,6 +242,28 @@ for xml in root.rglob('*.xml'):
             r'<image>\s*<image resource="lock_screen_gfx"/>.*?</image>',
             '', s, flags=re.S)
         s = drop_button_with(s, 'button_torch')
+
+        # The read-only slider text used the dark 45px style and crowded the
+        # control. Use the smaller white font so the full label fits cleanly.
+        s = s.replace(
+            '\t\t\t<slider>\n'
+            '\t\t\t\t<text>{@swipe_allow_mod=Swipe to Allow Modifications}</text>',
+            '\t\t\t<slider>\n'
+            '\t\t\t\t<font resource="font_m" color="#FFFFFF"/>\n'
+            '\t\t\t\t<text>{@swipe_allow_mod=Swipe to Allow Modifications}</text>')
+
+        # Never show the "Install MysticRecovery App" prompt after reboot.
+        s = re.sub(
+            r'<page name="appcheck">.*?</page>',
+            '<page name="appcheck">\n'
+            '\t\t\t<action>\n'
+            '\t\t\t\t<action function="reboot">%tw_reboot_param%</action>\n'
+            '\t\t\t</action>\n'
+            '\t\t</page>',
+            s, count=1, flags=re.S)
+        s = re.sub(
+            r'\n\s*<page name="rebootapp">.*?</page>', '', s,
+            count=1, flags=re.S)
 
         # Advanced page had a "scroll down for more" notice with nothing below.
         s = re.sub(
