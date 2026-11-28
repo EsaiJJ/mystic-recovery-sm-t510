@@ -211,22 +211,68 @@ for xml in root.rglob('*.xml'):
             '', s, flags=re.S)
         s = drop_button_with(s, 'button_torch')
 
-        # Lower main-menu buttons: use wide two-column cards instead of the
-        # original small back buttons so they fill the bottom of the screen.
+        # Home screen: replace the mixed-size controls with one clean
+        # 2-column x 5-row grid of identical large buttons.
         main2 = re.search(r'(<page name="main2">)(.*?)(</page>)', s, re.S)
         if main2:
-            block = main2.group(2)
-            block = restyle_button_containing(
-                block, '@settings_btn=', 'main_button_half_height_new', '0', '1320')
-            block = restyle_button_containing(
-                block, '<icon resource="main_button_reboot"/>',
-                'main_button_half_height_new', '540', '1320')
-            block = restyle_button_containing(
-                block, 'main_button_specials_info',
-                'main_button_half_height_new', '0', '1560')
-            block = restyle_button_containing(
-                block, '@tools1=', 'main_button_half_height_new', '540', '1560')
-            s = s[:main2.start(2)] + block + s[main2.end(2):]
+            home_buttons = [
+                ('main_button_install', 'install_btn', 'Install', 'install',
+                 ['<action function="queueclear"/>',
+                  '<action function="set">tw_selectimage=0</action>'], None),
+                ('main_button_wipe', 'wipe_btn', 'Wipe', 'wipe', [], None),
+                ('main_button_backup', 'backup_btn', 'Backup', 'backup', [], None),
+                ('main_button_restore', 'restore_btn', 'Restore', 'restore', [], None),
+                ('main_button_mount', 'mount_btn', 'Mount', 'mount', [], None),
+                ('main_button_advanced', 'advanced_btn', 'Advanced', 'advanced', [], None),
+                ('main_button_settings', 'settings_btn', 'Settings',
+                 'special_setting', [], 'main'),
+                ('main_button_reboot', 'reboot_btn', 'Reboot', 'reboot', [], None),
+                ('main_button_specials_info', 'about_pbrp', 'About', 'about', [], None),
+                ('main_button_additional', 'tools1', 'Tools', 'tools', [], 'main2'),
+            ]
+            positions = [
+                (39, 256), (558, 256),
+                (39, 560), (558, 560),
+                (39, 864), (558, 864),
+                (39, 1168), (558, 1168),
+                (39, 1472), (558, 1472),
+            ]
+            body = [
+                '\t\t<template name="page_without_navbar"/>',
+                '',
+                '\t\t<text style="text_l">',
+                '\t\t\t<placement x="%col1_x_header%" y="%row3_header_y%"/>',
+                '\t\t\t<text>{@twrp_header=MysticRecovery}</text>',
+                '\t\t</text>',
+                '',
+                '\t\t<text style="text_sub_header">',
+                '\t\t\t<condition var1="tw_no_cpu_temp" var2="0"/>',
+                '\t\t\t<placement x="%col1_x_header%" y="%row4_header_y%"/>',
+                '\t\t\t<text>0.1.0</text>',
+                '\t\t</text>',
+                '',
+                '\t\t<!-- Buttons -->',
+            ]
+            for (icon, key, label, page, extra, twback), (x, y) in zip(
+                    home_buttons, positions):
+                body.extend([
+                    '\t\t<button style="main_button_black">',
+                    '\t\t\t<placement x="%d" y="%d" textplacementmain="1"/>' % (x, y),
+                    '\t\t\t<icon resource="%s"/>' % icon,
+                    '\t\t\t<text>{@%s=%s}</text>' % (key, label),
+                    '\t\t\t<actions>',
+                ])
+                if twback:
+                    body.append(
+                        '\t\t\t\t<action function="set">tw_back=%s</action>' % twback)
+                body.extend('\t\t\t\t' + action for action in extra)
+                body.extend([
+                    '\t\t\t\t<action function="page">%s</action>' % page,
+                    '\t\t\t</actions>',
+                    '\t\t</button>',
+                ])
+            s = (s[:main2.start(2)] + '\n'.join(body) + '\n\t\t' +
+                 s[main2.end(2):])
 
         # Tools cards: bigger background so the icon and label do not collide.
         s = re.sub(
