@@ -98,6 +98,37 @@ cp -a "$WORK/base" "$WORK/stage"
 rm -rf "$WORK/stage/twres" "$WORK/stage/base" "$WORK/stage/ramdisk.xz" "$WORK/stage/ramdisk.gz"
 
 cp -a "$WORK/theme/twres" "$WORK/stage/twres"
+
+# The PBRP theme declares actions that the TWRP 3.7.1 engine does not
+# implement. In particular the hardware volume-up "flashlight" binding fires
+# during recovery startup and makes the recovery service exit and restart in a
+# loop. Strip those unsupported bindings; the rest of the theme/resources stay.
+python3 - "$WORK/stage/twres" <<'PY'
+from pathlib import Path
+import re, sys
+
+root = Path(sys.argv[1])
+unsupported = [
+    'flashlight', 'change_root', 'change_terminal', 'checkforapp',
+    'exten', 'flush_up_console', 'getprop', 'readfile',
+]
+for xml in root.rglob('*.xml'):
+    s = xml.read_text(errors='replace')
+    # Remove the whole hardware-key wrapper so no empty trigger remains.
+    s = re.sub(
+        r'<action>\s*<touch hkey="volup"[^>]*/>\s*'
+        r'<action function="flashlight"\s*/>\s*</action>',
+        '', s)
+    for fn in unsupported:
+        s = re.sub(r'<action function="%s"\s*/>' % fn, '', s)
+        s = re.sub(r'<action function="%s">.*?</action>' % fn, '', s, flags=re.S)
+    # Make the author field valid XML (PBRP wrote a bare ampersand).
+    def fix_author(m):
+        return '<author>' + m.group(1).replace('&', '&amp;') + '</author>'
+    s = re.sub(r'<author>(.*?)</author>', fix_author, s, flags=re.S)
+    xml.write_text(s)
+PY
+
 if [[ -d "$WORK/theme/res/images" ]]; then
     cp -af "$WORK/theme/res/images/." "$WORK/stage/res/images/"
 fi
@@ -125,8 +156,8 @@ ro.product.vendor.manufacturer=Mystic
 ro.product.vendor.name=mystic_gta3xlwifi
 EOF
 
-find "$WORK/stage" -type d -exec chmod 0755 {} +
-find "$WORK/stage" -type f -exec chmod 0644 {} +
+# Preserve the executable bits copied from the known-good base and theme.
+# Blanket chmod here would strip +x from /system/bin/recovery, sh and init.
 
 log "packing ramdisk"
 (

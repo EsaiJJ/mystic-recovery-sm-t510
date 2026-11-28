@@ -76,7 +76,10 @@ It:
 1. extracts the known-good kernel, DTBO and ramdisk;
 2. keeps the proven `exynos7904` init rc, fstab, vendor services and ARM64
    binaries;
-3. overlays the Mystic/PitchBlack `twres`, charger images and branding props;
+3. overlays the Mystic/PitchBlack `twres`, charger images and branding props,
+   while removing PBRP-only actions that the TWRP 3.7.1 engine does not
+   implement (notably the volume-up `flashlight` binding that caused a recovery
+   restart loop);
 4. rebuilds the boot image with the original header values and appends the
    `SEANDROIDENFORCE` trailer;
 5. packages an Odin tar/tar.md5, a flashable zip and `dist/SHA256SUMS.arm64`.
