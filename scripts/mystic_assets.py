@@ -139,6 +139,16 @@ def make_slider_touch(w: int = 265, h: int = 175):
     return im
 
 
+def make_mode_fab(label: str, size: int = 175):
+    im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse((6, 6, size - 7, size - 7), fill=(24, 22, 24, 255),
+              outline=ACCENT, width=7)
+    d.ellipse((18, 18, size - 19, size - 19), outline=ACCENT_DIM, width=2)
+    centered(d, (0, 0, size, size), label, 48, WHITE, max_width=size - 34)
+    return im
+
+
 def make_card(w: int = 1080, h: int = 458, label: str = "MYSTIC"):
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)

@@ -225,47 +225,12 @@ for xml in root.rglob('*.xml'):
         # rendered at 0 and the cards/storage list hung off the right edge.
         s = s.replace('x="row_filter_dialog"', 'x="%row_filter_dialog%"')
 
-        # Add the missing Images/Zips switch to the Explorer options overlay.
-        # It is only shown on the Install pages, where it switches the file
-        # filter by reopening the matching page.
-        template = re.search(
-            r'(<template name="sort_options">)(.*?)(</template>)', s, re.S)
-        if template:
-            block = template.group(2)
-            toggle = (
-                '\t\t\t<button>\n'
-                '\t\t\t\t<condition var1="pb_back" var2="install"/>\n'
-                '\t\t\t\t<fill color="#22222280"/>\n'
-                '\t\t\t\t<placement x="140" y="930" w="220" h="60"/>\n'
-                '\t\t\t\t<highlight color="%highlight_color%"/>\n'
-                '\t\t\t\t<icon resource="img"/>\n'
-                '\t\t\t\t<font resource="font_m" color="%text_main_button_color%"/>\n'
-                '\t\t\t\t<text>{@img=IMAGES}</text>\n'
-                '\t\t\t\t<actions>\n'
-                '\t\t\t\t\t<action function="set">pb_back=install_image</action>\n'
-                '\t\t\t\t\t<action function="overlay"/>\n'
-                '\t\t\t\t\t<action function="page">install_image</action>\n'
-                '\t\t\t\t</actions>\n'
-                '\t\t\t</button>\n'
-                '\t\t\t<button>\n'
-                '\t\t\t\t<condition var1="pb_back" var2="install_image"/>\n'
-                '\t\t\t\t<fill color="#22222280"/>\n'
-                '\t\t\t\t<placement x="140" y="930" w="220" h="60"/>\n'
-                '\t\t\t\t<highlight color="%highlight_color%"/>\n'
-                '\t\t\t\t<icon resource="zip"/>\n'
-                '\t\t\t\t<font resource="font_m" color="%text_main_button_color%"/>\n'
-                '\t\t\t\t<text>{@zip=ZIPS}</text>\n'
-                '\t\t\t\t<actions>\n'
-                '\t\t\t\t\t<action function="set">pb_back=install</action>\n'
-                '\t\t\t\t\t<action function="overlay"/>\n'
-                '\t\t\t\t\t<action function="page">install</action>\n'
-                '\t\t\t\t</actions>\n'
-                '\t\t\t</button>\n')
-            anchor = ('<button>\n\t\t\t\t<condition var1="tw_samsung_navbar" '
-                      'op="!=" var2="1"/>')
-            if anchor in block:
-                block = block.replace(anchor, toggle + anchor, 1)
-                s = s[:template.start(2)] + block + s[template.end(2):]
+        # Dedicated full-size Image/Zips buttons for the Install screens.
+        s = s.replace(
+            '<image name="filter" filename="install_filter_FAB" retainaspect="1"/>',
+            '<image name="filter" filename="install_filter_FAB" retainaspect="1"/>\n'
+            '\t\t<image name="mode_img" filename="mystic_img_fab" retainaspect="1"/>\n'
+            '\t\t<image name="mode_zip" filename="mystic_zip_fab" retainaspect="1"/>')
 
     if xml.name == 'portrait.xml':
         # Lock screen: keep only the Mystic logo, remove the second overlapping
@@ -286,20 +251,40 @@ for xml in root.rglob('*.xml'):
         s = s.replace(
             '<placement x="%s_list_x%" y="%row12_y%" '
             'w="content_overlay_width" h="%partitionlist_storage_height%"/>',
-            '<placement x="%s_list_x%" y="1000" w="830" h="270"/>')
+            '<placement x="%s_list_x%" y="960" w="830" h="330"/>')
         s = s.replace(
             '<placement x="%s_list_x%" y="%filter_new_s_list_y%" '
             'w="content_overlay_width" h="%partitionlist_storage_height%"/>',
-            '<placement x="%s_list_x%" y="1000" w="830" h="270"/>')
+            '<placement x="%s_list_x%" y="960" w="830" h="330"/>')
 
-        # Split the Install file list into ZIP and IMG views so the Explorer
-        # options switch has something real to toggle between.
+        # Split the Install file list into ZIP and IMG views. The switch is a
+        # dedicated full-size floating button, not crammed into Explorer
+        # options.
         install = re.search(r'(<page name="install">)(.*?)(</page>)', s, re.S)
         if install:
             original = install.group(0)
+            zip_button = (
+                '\n\t\t<button>\n'
+                '\t\t\t<placement x="595" y="1500"/>\n'
+                '\t\t\t<image resource="mode_img"/>\n'
+                '\t\t\t<actions>\n'
+                '\t\t\t\t<action function="set">pb_back=install_image</action>\n'
+                '\t\t\t\t<action function="page">install_image</action>\n'
+                '\t\t\t</actions>\n'
+                '\t\t</button>\n')
+            zips_button = (
+                '\n\t\t<button>\n'
+                '\t\t\t<placement x="595" y="1500"/>\n'
+                '\t\t\t<image resource="mode_zip"/>\n'
+                '\t\t\t<actions>\n'
+                '\t\t\t\t<action function="set">pb_back=install</action>\n'
+                '\t\t\t\t<action function="page">install</action>\n'
+                '\t\t\t</actions>\n'
+                '\t\t</button>\n')
             zip_only = original.replace(
                 '<filter extn=".zip,.ozip,.ZIP,.OZIP,.img,.IMG"',
                 '<filter extn=".zip,.ozip,.ZIP,.OZIP"')
+            zip_only = zip_only.replace('</page>', zip_button + '\t\t</page>')
             image_only = (original
                 .replace('<page name="install">', '<page name="install_image">')
                 .replace('<filter extn=".zip,.ozip,.ZIP,.OZIP,.img,.IMG"',
@@ -307,6 +292,8 @@ for xml in root.rglob('*.xml'):
                 .replace('<text>{@install_zip_hdr=Install Package}</text>',
                          '<text>{@install_image_hdr=Install Image}</text>')
                 .replace('pb_back=install', 'pb_back=install_image'))
+            image_only = image_only.replace(
+                '</page>', zips_button + '\t\t</page>')
             s = (s[:install.start()] + zip_only + '\n\n' + image_only +
                  s[install.end():])
 
@@ -494,6 +481,8 @@ assets.write_if_changed(images / 'splashteamwin.png', assets.make_splash(719), F
 assets.write_if_changed(images / 'power_logo.png', assets.make_power_logo(940, 377), False)
 assets.write_if_changed(images / 'lock_screen_gfx.png', assets.make_lock(997, 633), False)
 assets.write_if_changed(images / 'slider_touch.png', assets.make_slider_touch(), False)
+assets.write_if_changed(images / 'mystic_img_fab.png', assets.make_mode_fab('IMG'), False)
+assets.write_if_changed(images / 'mystic_zip_fab.png', assets.make_mode_fab('ZIP'), False)
 cards = {
     'main_button_pbrp_about.png': 'ABOUT MYSTICRECOVERY',
     'main_button_pbrp_custom.png': 'CUSTOMIZE',
