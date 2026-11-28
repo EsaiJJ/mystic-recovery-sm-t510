@@ -95,38 +95,90 @@ unpack_ramdisk "$THEME_RAMDISK" "$WORK/theme"
 log "staging arm64 ramdisk"
 rm -rf "$WORK/stage"
 cp -a "$WORK/base" "$WORK/stage"
-rm -rf "$WORK/stage/twres" "$WORK/stage/base" "$WORK/stage/ramdisk.xz" "$WORK/stage/ramdisk.gz"
+rm -rf "$WORK/stage/base" "$WORK/stage/ramdisk.xz" "$WORK/stage/ramdisk.gz"
 
+# Use the full PitchBlack/Mystic theme for the layout and features, but remove
+# the two hardware-key bindings that the stock TWRP 3.7.1 engine mishandles:
+# volume-up flashlight and the power-key reboot overlay. Those make recovery
+# exit and restart in a loop during startup.
+rm -rf "$WORK/stage/twres"
 cp -a "$WORK/theme/twres" "$WORK/stage/twres"
 
-# The PBRP theme declares actions that the TWRP 3.7.1 engine does not
-# implement. In particular the hardware volume-up "flashlight" binding fires
-# during recovery startup and makes the recovery service exit and restart in a
-# loop. Strip those unsupported bindings; the rest of the theme/resources stay.
-python3 - "$WORK/stage/twres" <<'PY'
+python3 - "$WORK/stage/twres" "$ROOT/scripts" <<'PY'
 from pathlib import Path
-import re, sys
+import re, shutil, sys
 
 root = Path(sys.argv[1])
-unsupported = [
-    'flashlight', 'change_root', 'change_terminal', 'checkforapp',
-    'exten', 'flush_up_console', 'getprop', 'readfile',
-]
+scripts = Path(sys.argv[2])
+
 for xml in root.rglob('*.xml'):
     s = xml.read_text(errors='replace')
-    # Remove the whole hardware-key wrapper so no empty trigger remains.
     s = re.sub(
         r'<action>\s*<touch hkey="volup"[^>]*/>\s*'
         r'<action function="flashlight"\s*/>\s*</action>',
         '', s)
-    for fn in unsupported:
-        s = re.sub(r'<action function="%s"\s*/>' % fn, '', s)
-        s = re.sub(r'<action function="%s">.*?</action>' % fn, '', s, flags=re.S)
-    # Make the author field valid XML (PBRP wrote a bare ampersand).
-    def fix_author(m):
-        return '<author>' + m.group(1).replace('&', '&amp;') + '</author>'
-    s = re.sub(r'<author>(.*?)</author>', fix_author, s, flags=re.S)
+    s = re.sub(
+        r'<action>\s*<touch hkey="power"\s*/>\s*'
+        r'<action function="overlay">reboot_secondary</action>\s*</action>',
+        '', s)
+    s = re.sub(r'<action function="flashlight"\s*/>', '', s)
+    # Full visible rebrand: no TWRP, TeamWin or PitchBlack/PBRP strings.
+    replacements = (
+        ('Team Win Recovery Project', 'MysticRecovery'),
+        ('PitchBlackRecoveryProject', 'MysticRecovery'),
+        ('PitchBlack Recovery Project', 'MysticRecovery'),
+        ('PitchBlack', 'MysticRecovery'),
+        ('PBRP', 'MysticRecovery'),
+        ('TeamWin', 'Mystic'),
+        ('TWRP', 'MysticRecovery'),
+    )
+    for old, new in replacements:
+        s = s.replace(old, new)
+
+    def scrub(text):
+        phrases = (
+            (r'Team Win Recovery Project', 'MysticRecovery'),
+            (r'Team Win Recovery', 'MysticRecovery'),
+            (r'TeamWin', 'Mystic'),
+            (r'PitchBlackRecoveryProject', 'MysticRecovery'),
+            (r'PitchBlack Recovery Project', 'MysticRecovery'),
+            (r'PitchBlack', 'MysticRecovery'),
+            (r'PBRP', 'MysticRecovery'),
+            (r'TWRP', 'MysticRecovery'),
+            (r'twrp', 'MysticRecovery'),
+        )
+        for pattern, value in phrases:
+            text = re.sub(pattern, value, text, flags=re.IGNORECASE)
+        return text
+
+    s = re.sub(r'>([^<>]+)<', lambda m: '>' + scrub(m.group(1)) + '<', s)
+    s = re.sub(r'\{@([^=}]+)=([^}]*)\}',
+               lambda m: '{@' + m.group(1) + '=' + scrub(m.group(2)) + '}', s)
+    s = re.sub(r'<title>.*?</title>', '<title>MysticRecovery</title>', s, flags=re.S)
+    s = re.sub(r'<author>.*?</author>', '<author>Mystic</author>', s, flags=re.S)
+    s = s.replace('#0090CA30', '#7C4DFF30').replace('#0090CA', '#7C4DFF')
     xml.write_text(s)
+
+sys.path.insert(0, str(scripts))
+import mystic_assets as assets
+images = root / 'images'
+assets.write_if_changed(images / 'logo.png', assets.make_mark(128), False)
+assets.write_if_changed(images / 'pb.png', assets.make_mark(128), False)
+assets.write_if_changed(images / 'about.png', assets.make_mark(119), False)
+assets.write_if_changed(images / 'splashlogo.png', assets.make_splash(719), False)
+assets.write_if_changed(images / 'power_logo.png', assets.make_power_logo(940, 377), False)
+if (images / 'splashlogo.png').exists():
+    shutil.copyfile(images / 'splashlogo.png', images / 'splashteamwin.png')
+cards = {
+    'main_button_pbrp_about.png': 'ABOUT MYSTICRECOVERY',
+    'main_button_pbrp_custom.png': 'CUSTOMIZE',
+    'main_button_pbrp_tools.png': 'MYSTICRECOVERY TOOLS',
+    'main_button_pbrp_special_settings.png': 'SPECIAL SETTINGS',
+}
+for name, label in cards.items():
+    target = images / name
+    if target.exists():
+        assets.write_if_changed(target, assets.make_card(1080, 458, label), False)
 PY
 
 if [[ -d "$WORK/theme/res/images" ]]; then
