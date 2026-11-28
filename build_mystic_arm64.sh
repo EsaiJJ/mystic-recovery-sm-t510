@@ -257,6 +257,11 @@ for xml in root.rglob('*.xml'):
             'w="content_overlay_width" h="%partitionlist_storage_height%"/>',
             '<placement x="%s_list_x%" y="960" w="830" h="330"/>')
 
+        # TWRP 3.7.1 splits filter extensions on semicolons; the PBRP theme
+        # used commas, which made every filtered file list appear empty.
+        s = s.replace('extn=".zip,.ozip,.ZIP,.OZIP,.img,.IMG"',
+                      'extn=".zip;.ozip;.ZIP;.OZIP;.img;.IMG"')
+
         # Split the Install file list into ZIP and IMG views. The switch is a
         # dedicated full-size floating button, not crammed into Explorer
         # options.
@@ -282,13 +287,13 @@ for xml in root.rglob('*.xml'):
                 '\t\t\t</actions>\n'
                 '\t\t</button>\n')
             zip_only = original.replace(
-                '<filter extn=".zip,.ozip,.ZIP,.OZIP,.img,.IMG"',
-                '<filter extn=".zip,.ozip,.ZIP,.OZIP"')
+                '<filter extn=".zip;.ozip;.ZIP;.OZIP;.img;.IMG"',
+                '<filter extn=".zip;.ozip;.ZIP;.OZIP"')
             zip_only = zip_only.replace('</page>', zip_button + '\t\t</page>')
             image_only = (original
                 .replace('<page name="install">', '<page name="install_image">')
-                .replace('<filter extn=".zip,.ozip,.ZIP,.OZIP,.img,.IMG"',
-                         '<filter extn=".img,.IMG"')
+                .replace('<filter extn=".zip;.ozip;.ZIP;.OZIP;.img;.IMG"',
+                         '<filter extn=".img;.IMG"')
                 .replace('<text>{@install_zip_hdr=Install Package}</text>',
                          '<text>{@install_image_hdr=Install Image}</text>')
                 .replace('pb_back=install', 'pb_back=install_image'))
